@@ -6,6 +6,10 @@ web/coverage/
 .env.local
 web/.env
 web/.env.local
+web/data/reqpr-master.json
+web/data/email-outbox.json
+web/next-env.d.ts
+*.tsbuildinfo
 *.log
 .DS_Store
 Thumbs.db
