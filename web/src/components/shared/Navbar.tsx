@@ -11,11 +11,12 @@ const PORTAL_NAV = [
   { href: "/panduan", label: "Panduan" },
   { href: "/request", label: "Buat Request" },
   { href: "/status", label: "Cek Status" },
+  { href: "/request/kelola", label: "Kelola Tiket" },
 ] as const;
 
 const PR_NAV = [
   { href: "/pr", label: "Antrean" },
-  { href: "/pr/statistik", label: "Statistik" },
+  { href: "/pr/statistik", label: "Statistik & Tim" },
 ] as const;
 
 export function Navbar({
@@ -44,25 +45,32 @@ export function Navbar({
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     if (href === "/pr") return pathname === "/pr";
+    if (href === "/request") return pathname === "/request";
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line-subtle bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md">
+      <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Brand */}
         <Link
           href={variant === "pr" ? "/pr" : "/"}
-          className="inline-flex min-h-[40px] items-center gap-2.5 text-sm font-semibold tracking-[-0.02em] text-ink"
+          className="inline-flex min-h-[40px] items-center gap-2.5 text-sm font-bold tracking-[-0.02em] text-ink"
         >
           <span
-            className="h-2.5 w-2.5 rounded-full bg-ink"
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-xs font-bold text-[#D9F99D]"
             aria-hidden="true"
-          />
+          >
+            PR
+          </span>
           <span>{variant === "pr" ? "ReqPR · Tim PR" : "ReqPR"}</span>
         </Link>
 
-        {/* Desktop Nav */}
-        <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
+        {/* Centered Floating White Pill Nav (Huddly-inspired) */}
+        <nav
+          aria-label="Navigasi utama"
+          className="hidden items-center gap-1 rounded-full border border-line-subtle bg-white p-1 shadow-[0_1px_2px_rgba(17,24,39,0.04)] md:flex"
+        >
           {items.map((item) => {
             const active = isActive(item.href);
             return (
@@ -70,9 +78,9 @@ export function Navbar({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-[36px] items-center rounded-lg px-3 text-sm transition-colors ${
+                className={`inline-flex min-h-[36px] items-center rounded-full px-4 text-xs font-medium transition-colors ${
                   active
-                    ? "bg-surface-2 font-medium text-ink"
+                    ? "bg-ink text-white"
                     : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -82,12 +90,12 @@ export function Navbar({
           })}
         </nav>
 
-        {/* Desktop Right */}
-        <div className="hidden items-center gap-3 md:flex">
+        {/* Right Actions */}
+        <div className="hidden items-center gap-2.5 md:flex">
           {variant === "portal" ? (
             <Link
               href="/pr"
-              className="inline-flex min-h-[36px] items-center rounded-lg border border-line-subtle px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+              className="inline-flex min-h-[38px] items-center rounded-full border border-line-subtle bg-white px-4 text-xs font-medium text-ink shadow-[0_1px_2px_rgba(17,24,39,0.03)] transition-colors hover:border-line-strong"
             >
               Masuk Tim PR
             </Link>
@@ -95,12 +103,12 @@ export function Navbar({
             <>
               <Link
                 href="/"
-                className="inline-flex min-h-[36px] items-center px-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
+                className="inline-flex min-h-[38px] items-center rounded-full border border-line-subtle bg-white px-3.5 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
               >
                 Portal Pemohon
               </Link>
               {prUserName ? (
-                <span className="max-w-[140px] truncate text-xs text-ink-muted">
+                <span className="max-w-[130px] truncate text-xs font-medium text-ink-muted">
                   {prUserName}
                 </span>
               ) : null}
@@ -108,7 +116,7 @@ export function Navbar({
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-line-subtle px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-medium text-white transition-colors hover:bg-neutral-800"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Keluar</span>
@@ -124,7 +132,7 @@ export function Navbar({
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label={open ? "Tutup menu" : "Buka menu"}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 md:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line-subtle bg-white text-ink-secondary hover:border-line-strong md:hidden"
         >
           {open ? (
             <X className="h-5 w-5" aria-hidden="true" />
@@ -136,7 +144,7 @@ export function Navbar({
 
       {/* Mobile Drawer */}
       {open ? (
-        <div className="border-t border-line-subtle bg-white px-4 py-3 md:hidden">
+        <div className="mx-4 mb-3 rounded-2xl border border-line-subtle bg-white p-3 shadow-sm md:hidden">
           <nav className="flex flex-col gap-1" aria-label="Menu mobile">
             {items.map((item) => {
               const active = isActive(item.href);
@@ -145,9 +153,9 @@ export function Navbar({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-[44px] items-center rounded-lg px-3 text-sm ${
+                  className={`flex min-h-[44px] items-center rounded-xl px-3.5 text-sm ${
                     active
-                      ? "bg-surface-2 font-medium text-ink"
+                      ? "bg-ink font-medium text-white"
                       : "text-ink-secondary hover:bg-surface-2"
                   }`}
                 >
@@ -159,7 +167,7 @@ export function Navbar({
             {variant === "portal" ? (
               <Link
                 href="/pr"
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-surface-2"
+                className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium text-ink-secondary hover:bg-surface-2"
               >
                 Masuk Tim PR
               </Link>
@@ -167,7 +175,7 @@ export function Navbar({
               <>
                 <Link
                   href="/"
-                  className="flex min-h-[44px] items-center rounded-lg px-3 text-sm text-ink-secondary hover:bg-surface-2"
+                  className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm text-ink-secondary hover:bg-surface-2"
                 >
                   Portal Pemohon
                 </Link>
@@ -175,7 +183,7 @@ export function Navbar({
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-medium text-[#991B1B] hover:bg-[#FEE2E2]/40"
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3.5 text-left text-sm font-medium text-[#991B1B] hover:bg-[#FEE2E2]/40"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     <span>Keluar</span>

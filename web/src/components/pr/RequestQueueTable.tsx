@@ -35,42 +35,52 @@ export function RequestQueueTable({
   onRetry,
 }: RequestQueueTableProps) {
   if (isLoading) {
-    return <TableSkeleton rows={6} />;
+    return (
+      <div className="p-5 sm:p-6">
+        <TableSkeleton rows={6} />
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <ErrorState
-        title="Gagal memuat antrean PR"
-        message={error}
-        onRetry={onRetry}
-      />
+      <div className="p-5 sm:p-6">
+        <ErrorState
+          title="Gagal memuat antrean PR"
+          message={error}
+          onRetry={onRetry}
+        />
+      </div>
     );
   }
 
   if (items.length === 0) {
     if (totalCount === 0) {
       return (
-        <EmptyState
-          title="Belum ada permintaan masuk"
-          description="Permintaan dari Portal ReqPR akan langsung muncul di antrean ini."
-          actionLabel="Muat Ulang"
-          onAction={onRetry}
-        />
+        <div className="p-5 sm:p-6">
+          <EmptyState
+            title="Belum ada permintaan masuk"
+            description="Permintaan dari Portal ReqPR akan langsung muncul di antrean ini."
+            actionLabel="Muat Ulang"
+            onAction={onRetry}
+          />
+        </div>
       );
     }
 
     return (
-      <EmptyState
-        title="Tidak ada tiket yang cocok"
-        description={
-          hasActiveFilters
-            ? "Ubah kata kunci atau reset filter untuk menampilkan seluruh antrean."
-            : "Tidak ada data antrean untuk ditampilkan."
-        }
-        actionLabel={hasActiveFilters ? "Reset Filter" : "Muat Ulang"}
-        onAction={hasActiveFilters ? onResetFilters : onRetry}
-      />
+      <div className="p-5 sm:p-6">
+        <EmptyState
+          title="Tidak ada tiket yang cocok"
+          description={
+            hasActiveFilters
+              ? "Ubah kata kunci atau reset filter untuk menampilkan seluruh antrean."
+              : "Tidak ada data antrean untuk ditampilkan."
+          }
+          actionLabel={hasActiveFilters ? "Reset Filter" : "Muat Ulang"}
+          onAction={hasActiveFilters ? onResetFilters : onRetry}
+        />
+      </div>
     );
   }
 
@@ -80,11 +90,11 @@ export function RequestQueueTable({
       className="bg-white"
     >
       {/* Tabel Desktop & Tablet */}
-      <div className="hidden overflow-x-auto border-y border-line-subtle md:block">
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-line-subtle text-[11px] font-medium text-ink-muted">
-              <th scope="col" className="py-3 pr-4 font-medium">
+            <tr className="border-b border-line-subtle bg-surface-2/60 text-[11px] font-medium text-ink-muted">
+              <th scope="col" className="py-3 pl-6 pr-4 font-medium">
                 Tiket &amp; Judul
               </th>
               <th scope="col" className="px-4 py-3 font-medium">
@@ -99,7 +109,7 @@ export function RequestQueueTable({
               <th scope="col" className="whitespace-nowrap px-4 py-3 font-medium">
                 Status
               </th>
-              <th scope="col" className="py-3 pl-4 text-right font-medium">
+              <th scope="col" className="py-3 pl-4 pr-6 text-right font-medium">
                 <span className="sr-only">Aksi</span>
               </th>
             </tr>
@@ -116,22 +126,22 @@ export function RequestQueueTable({
                 <tr
                   key={item.ticketId}
                   className={`transition-colors duration-150 ${
-                    isSelected ? "bg-accent-soft/45" : "hover:bg-surface-2/80"
+                    isSelected ? "bg-[#D9F99D]/20" : "hover:bg-surface-2/80"
                   }`}
                 >
                   {/* Tiket & Judul */}
-                  <td className="max-w-[320px] py-4 pr-4 align-middle">
+                  <td className="max-w-[320px] py-4 pl-6 pr-4 align-middle">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-[11px] font-medium text-ink-muted tabular-nums">
                         {item.ticketId}
                       </span>
                       {item.gdriveResultUrl ? (
                         <span
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#166534]"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#D9F99D] px-2 py-0.5 text-[10px] font-medium text-[#1A2E05]"
                           title="Tautan Google Drive tersedia"
                         >
                           <ExternalLink
-                            className="h-3 w-3"
+                            className="h-2.5 w-2.5"
                             aria-hidden="true"
                           />
                           <span>Drive</span>
@@ -187,11 +197,11 @@ export function RequestQueueTable({
                   </td>
 
                   {/* Aksi */}
-                  <td className="whitespace-nowrap py-4 pl-4 text-right align-middle">
+                  <td className="whitespace-nowrap py-4 pl-4 pr-6 text-right align-middle">
                     <button
                       type="button"
                       onClick={() => onSelectTicket(item)}
-                      className="inline-flex min-h-[36px] items-center rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink active:bg-surface-2"
+                      className="inline-flex min-h-[34px] items-center rounded-full border border-line-subtle bg-white px-3.5 text-xs font-medium text-ink transition-colors duration-150 hover:border-ink hover:bg-ink hover:text-white"
                     >
                       Tinjau
                     </button>
@@ -204,11 +214,11 @@ export function RequestQueueTable({
       </div>
 
       {/* Daftar Mobile Ringkas (< md) */}
-      <ul className="divide-y divide-line-subtle border-y border-line-subtle bg-white md:hidden">
+      <ul className="divide-y divide-line-subtle bg-white md:hidden">
         {items.map((item) => {
           const deadlineBadge = getDeadlineBadge(item.deadlineAt, item.status);
           return (
-            <li key={item.ticketId} className="space-y-2.5 py-4">
+            <li key={item.ticketId} className="space-y-2.5 px-4 py-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-xs text-ink-muted tabular-nums">
                   {item.ticketId}
@@ -241,7 +251,7 @@ export function RequestQueueTable({
                 <button
                   type="button"
                   onClick={() => onSelectTicket(item)}
-                  className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg border border-line-subtle bg-white px-3.5 text-xs font-medium text-ink transition-colors hover:border-line-strong hover:bg-surface-2"
+                  className="inline-flex min-h-[38px] shrink-0 items-center rounded-full border border-line-subtle bg-white px-4 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white"
                 >
                   Tinjau
                 </button>

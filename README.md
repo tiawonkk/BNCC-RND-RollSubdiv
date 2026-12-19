@@ -1,6 +1,8 @@
-# ReqPR - WEB — Cluster 1 (`PR: Request Publikasi yang Tercecer`)
+# BNCC-RND-RollSubdiv — ReqPR - WEB (Cluster 1)
 
-Implementasi lengkap seluruh deliverable dari PRD **ReqPR - WEB** (fitur **P0 `F1`–`F6` + Auth**, **P1 `F7`–`F8`**, dan **P2 `F9`–`F10`** dalam mode **data dummy lokal** dengan jalur migrasi siap pakai ke Google Workspace resmi PR).
+Implementasi lengkap seluruh deliverable dari PRD **ReqPR - WEB** (`PR: Request Publikasi yang Tercecer`) mencakup fitur **P0 `F1`–`F6` + Auth**, **P1 `F7`–`F8`**, **P2 `F9`–`F10`**, **Integrasi Email SMTP (`nodemailer`) + Fallback Outbox**, **Passwordless Self-Service CRUD via Magic Link Email (`/request/kelola`)**, **Form Split 2 Kolom + Live Brief Preview**, serta **List Jobdesk Anggota Tim PR**.
+
+- **File Desain Figma Live (v3 Soft-Canvas + White Cards):** https://www.figma.com/design/M2oqDpqowMe7ALpE4GiAvv
 
 Seluruh artefak disimpan di folder ini dan dipisahkan per **Role** (`roles/`) serta per **Sesi Bercabang** (`sessions/`), dengan aplikasi web utuh pada folder `web/`.
 

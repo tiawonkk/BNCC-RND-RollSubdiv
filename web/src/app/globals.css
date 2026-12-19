@@ -3,36 +3,38 @@
 @tailwind utilities;
 
 :root {
-  /* Minimalist Pure White Surface Hierarchy */
-  --bg-canvas: #ffffff;
+  /* Soft Alabaster Canvas + Crisp Elevated White Cards (Huddly-inspired Light UI) */
+  --bg-canvas: #f3f4f6;
   --bg-surface-1: #ffffff;
-  --bg-surface-2: #fafafa;
+  --bg-surface-2: #f8f9fb;
 
-  /* Crisp Neutral Typography (WCAG 2.2 AA >= 4.5:1) */
-  --text-primary: #111827;
+  /* High-Contrast Crisp Ink Typography (WCAG 2.2 AA >= 4.5:1) */
+  --text-primary: #18181b;
   --text-secondary: #3f3f46;
   --text-muted: #52525b;
 
-  /* Ultra-Light Hairline Borders */
-  --border-subtle: #ebedf0;
-  --border-strong: #d4d7dd;
+  /* Subtle Structural Borders */
+  --border-subtle: #e6e8ec;
+  --border-strong: #d1d5db;
 
-  /* Restrained Accent (Cobalt for links/focus; Ink for quiet primary CTAs) */
+  /* Restrained Cobalt Accent + Fresh Lime Highlight */
   --accent-primary: #1d4ed8;
   --accent-hover: #1e40af;
-  --accent-soft: #f0f6ff;
+  --accent-soft: #eff6ff;
+  --highlight-lime: #d9f99d;
+  --highlight-lime-ink: #1a2e05;
 }
 
 @layer base {
   html {
-    background-color: #ffffff;
+    background-color: var(--bg-canvas);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: #ffffff;
+    background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }

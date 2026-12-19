@@ -49,32 +49,30 @@ export function StatsKpiGrid({ kpi, totalRequests }: StatsKpiGridProps) {
 
   return (
     <section aria-label="Empat indikator kinerja utama bulanan PR">
-      <div className="grid grid-cols-1 gap-px border-y border-line-subtle bg-line-subtle sm:grid-cols-2 lg:grid-cols-4">
-        {items.map((item, idx) => (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((item) => (
           <article
             key={item.label}
-            className={`bg-white py-5 ${
-              idx === 0
-                ? "sm:pr-6"
-                : idx === 1
-                  ? "sm:pl-6 lg:px-6"
-                  : idx === 2
-                    ? "sm:pr-6 lg:px-6"
-                    : "sm:pl-6"
-            }`}
+            className="rounded-2xl border border-line-subtle bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)]"
           >
-            <p className="text-xs font-medium text-ink-muted">{item.label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-ink tabular-nums">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-ink-muted">{item.label}</p>
+              <span
+                className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                  item.met
+                    ? "bg-[#D9F99D] text-[#1A2E05]"
+                    : "bg-[#FEF3C7] text-[#92400E]"
+                }`}
+              >
+                {item.met ? "Tercapai" : "Pantau"}
+              </span>
+            </div>
+
+            <p className="mt-2.5 text-3xl font-semibold tracking-[-0.03em] text-ink tabular-nums">
               {item.value}
             </p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-muted tabular-nums">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  item.met ? "bg-[#15803D]" : "bg-[#B45309]"
-                }`}
-                aria-hidden="true"
-              />
-              <span>{item.meta}</span>
+            <p className="mt-1.5 text-xs text-ink-muted tabular-nums">
+              {item.meta}
             </p>
           </article>
         ))}

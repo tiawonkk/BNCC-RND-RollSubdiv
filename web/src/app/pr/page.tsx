@@ -18,6 +18,7 @@ import type {
   PRSessionUser,
   RequestStatus,
 } from "@/types/reqpr";
+import { PRTeamJobdeskPanel } from "@/components/pr/PRTeamJobdeskPanel";
 import {
   QueueFilterBar,
   type QueueFilterState,
@@ -32,6 +33,8 @@ import {
   sortPrQueue,
   UNASSIGNED_PIC_VALUE,
 } from "@/components/pr/pr-helpers";
+
+type PrWorkspaceTab = "queue" | "team";
 
 interface AuthMeResponse {
   authenticated: boolean;
@@ -76,6 +79,7 @@ export default function PrDashboardPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [queueError, setQueueError] = useState<string | null>(null);
 
+  const [activeTab, setActiveTab] = useState<PrWorkspaceTab>("queue");
   const [filters, setFilters] = useState<QueueFilterState>(INITIAL_FILTERS);
   const [selectedRequest, setSelectedRequest] = useState<DesignRequest | null>(
     null
@@ -191,6 +195,11 @@ export default function PrDashboardPage() {
     setFilters(INITIAL_FILTERS);
   }
 
+  function handleSelectTeamMember(memberName: string) {
+    setFilters((prev) => ({ ...prev, pic: memberName }));
+    setActiveTab("queue");
+  }
+
   function handleRequestSaved(
     updated: DesignRequest,
     notificationTriggered: EmailNotificationLog | null
@@ -276,15 +285,16 @@ export default function PrDashboardPage() {
 
   if (isCheckingAuth) {
     return (
-      <div className="flex min-h-screen flex-col bg-white text-ink">
+      <div className="flex min-h-screen flex-col bg-canvas text-ink">
         <Navbar variant="pr" />
-        <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
           <div className="space-y-2">
-            <div className="h-7 w-40 animate-pulse rounded bg-neutral-100" />
-            <div className="h-4 w-56 animate-pulse rounded bg-neutral-100" />
+            <div className="h-7 w-40 animate-pulse rounded-lg bg-white" />
+            <div className="h-4 w-56 animate-pulse rounded-lg bg-white" />
           </div>
-          <div className="h-10 w-full animate-pulse rounded bg-neutral-100" />
-          <TableSkeleton rows={6} />
+          <div className="rounded-2xl border border-line-subtle bg-white p-6">
+            <TableSkeleton rows={6} />
+          </div>
         </main>
         <Footer />
       </div>
@@ -292,34 +302,84 @@ export default function PrDashboardPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-ink">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar
         variant="pr"
         prUserName={user?.name}
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-        {/* Header Ringkas tanpa Kotak */}
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink">
-              Antrean PR
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums">
-              <span>
-                Sinkron{" "}
-                {lastSyncedAt ? formatDateTimeId(lastSyncedAt) : "Memuat..."}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{modeBadge.label}</span>
-              {isCached ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>Cache</span>
-                </>
-              ) : null}
-            </p>
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Header Dashboard PR */}
+        <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink">
+                Dashboard Tim PR
+              </h1>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums">
+                <span>
+                  Sinkron{" "}
+                  {lastSyncedAt ? formatDateTimeId(lastSyncedAt) : "Memuat..."}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{modeBadge.label}</span>
+                {isCached ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>Cache</span>
+                  </>
+                ) : null}
+              </p>
+            </div>
+
+            {/* Pill Toggle Ringan: Antrean | Tim & Jobdesk PR */}
+            <div
+              role="tablist"
+              aria-label="Tampilan Dashboard Tim PR"
+              className="inline-flex items-center gap-1 rounded-full border border-line-subtle bg-white p-1 shadow-[0_1px_2px_rgba(17,24,39,0.04)]"
+            >
+              <button
+                type="button"
+                role="tab"
+                id="tab-pr-queue"
+                aria-selected={activeTab === "queue"}
+                aria-controls="panel-pr-queue"
+                onClick={() => setActiveTab("queue")}
+                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-colors duration-150 ${
+                  activeTab === "queue"
+                    ? "bg-ink text-white"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <span>Antrean</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
+                    activeTab === "queue"
+                      ? "bg-[#D9F99D] text-[#1A2E05]"
+                      : "bg-canvas text-ink-secondary"
+                  }`}
+                >
+                  {requests.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                id="tab-pr-team"
+                aria-selected={activeTab === "team"}
+                aria-controls="panel-pr-team"
+                onClick={() => setActiveTab("team")}
+                className={`inline-flex min-h-[34px] items-center rounded-full px-4 text-xs font-medium transition-colors duration-150 ${
+                  activeTab === "team"
+                    ? "bg-ink text-white"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                Tim &amp; Jobdesk PR
+              </button>
+            </div>
           </div>
 
           {/* 3 Tombol Aksi Ringan */}
@@ -328,7 +388,7 @@ export default function PrDashboardPage() {
               type="button"
               onClick={() => fetchRequests({ refresh: true })}
               disabled={isRefreshing || isLoadingQueue}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line-subtle bg-white px-3.5 text-xs font-medium text-ink-secondary shadow-[0_1px_2px_rgba(17,24,39,0.03)] transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
@@ -340,7 +400,7 @@ export default function PrDashboardPage() {
             <a
               href="/api/export/xlsx"
               download
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line-subtle bg-white px-3.5 text-xs font-medium text-ink-secondary shadow-[0_1px_2px_rgba(17,24,39,0.03)] transition-colors duration-150 hover:border-line-strong hover:text-ink"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Unduh XLSX</span>
@@ -348,10 +408,10 @@ export default function PrDashboardPage() {
 
             <Link
               href="/pr/statistik"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface-2"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-medium text-white shadow-[0_1px_2px_rgba(17,24,39,0.06)] transition-colors duration-150 hover:bg-neutral-800"
             >
               <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Statistik</span>
+              <span>Statistik &amp; Outbox</span>
             </Link>
           </div>
         </header>
@@ -361,11 +421,11 @@ export default function PrDashboardPage() {
           <div
             role="status"
             aria-live="polite"
-            className="flex items-start justify-between gap-3 rounded-lg border border-[#22C55E]/35 bg-[#F0FDF4] px-4 py-3 text-xs text-[#166534]"
+            className="flex items-start justify-between gap-3 rounded-2xl border border-[#84CC16]/45 bg-[#D9F99D]/30 px-4 py-3.5 text-xs text-[#1A2E05] shadow-[0_1px_2px_rgba(17,24,39,0.03)]"
           >
             <div className="flex items-start gap-2.5">
               <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#4D7C0F]"
                 aria-hidden="true"
               />
               <div className="space-y-1">
@@ -377,17 +437,25 @@ export default function PrDashboardPage() {
                   <strong className="font-semibold">{saveToast.status}</strong>.
                 </p>
                 {saveToast.notification ? (
-                  <p className="text-[#14532D]">
-                    Email F9 tercatat untuk{" "}
+                  <p className="text-[#365314]">
+                    {saveToast.notification.deliveryMode === "SMTP_SENT"
+                      ? "Email terkirim"
+                      : "Email tercatat di Outbox"}{" "}
+                    untuk{" "}
                     <span className="font-mono">
                       {saveToast.notification.recipientEmail}
-                    </span>{" "}
-                    ({saveToast.notification.id}).{" "}
+                    </span>
+                    {saveToast.status === "Perlu Revisi Brief"
+                      ? " (beserta Magic Link revisi brief)"
+                      : saveToast.status === "Selesai"
+                        ? " (beserta link hasil Google Drive)"
+                        : ""}{" "}
+                    ·{" "}
                     <Link
                       href="/pr/statistik#email-outbox"
-                      className="font-medium underline underline-offset-2 hover:text-ink"
+                      className="font-semibold underline underline-offset-2 hover:text-ink"
                     >
-                      Lihat Log Email
+                      Lihat Outbox Email
                     </Link>
                   </p>
                 ) : null}
@@ -398,59 +466,78 @@ export default function PrDashboardPage() {
               type="button"
               onClick={() => setSaveToast(null)}
               aria-label="Tutup notifikasi"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded text-[#166534] transition-colors hover:bg-[#166534]/10 sm:h-8 sm:w-8"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#1A2E05] transition-colors hover:bg-[#1A2E05]/10"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         ) : null}
 
-        {/* Strip Tab Status 1 Baris */}
-        {isLoadingQueue ? (
+        {/* Konten Tab: Antrean vs Tim & Jobdesk PR */}
+        {activeTab === "queue" ? (
           <div
-            aria-hidden="true"
-            className="flex gap-3 border-b border-line-subtle pb-3"
+            id="panel-pr-queue"
+            role="tabpanel"
+            aria-labelledby="tab-pr-queue"
+            className="space-y-4"
           >
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-5 w-20 animate-pulse rounded bg-neutral-100"
+            {/* Strip Pill Status */}
+            {isLoadingQueue ? (
+              <div aria-hidden="true" className="flex gap-2 overflow-x-auto pb-1">
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-white"
+                  />
+                ))}
+              </div>
+            ) : (
+              <StatusSummaryCards
+                counts={statusCounts}
+                totalCount={requests.length}
+                activeStatus={filters.status}
+                onSelectStatus={(nextStatus) =>
+                  handleFilterChange({ status: nextStatus })
+                }
               />
-            ))}
+            )}
+
+            {/* Kartu Putih Utama: Filter Bar + Tabel Antrean */}
+            <div className="overflow-hidden rounded-2xl border border-line-subtle bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+              <QueueFilterBar
+                filters={filters}
+                filteredCount={filteredRequests.length}
+                totalCount={requests.length}
+                activeFilterCount={activeFilterCount}
+                onChange={handleFilterChange}
+                onReset={handleResetFilters}
+              />
+
+              <RequestQueueTable
+                items={filteredRequests}
+                totalCount={requests.length}
+                isLoading={isLoadingQueue}
+                error={queueError}
+                hasActiveFilters={activeFilterCount > 0}
+                selectedTicketId={selectedRequest?.ticketId ?? null}
+                onSelectTicket={(item) => setSelectedRequest(item)}
+                onResetFilters={handleResetFilters}
+                onRetry={() => fetchRequests({ refresh: true })}
+              />
+            </div>
           </div>
         ) : (
-          <StatusSummaryCards
-            counts={statusCounts}
-            totalCount={requests.length}
-            activeStatus={filters.status}
-            onSelectStatus={(nextStatus) =>
-              handleFilterChange({ status: nextStatus })
-            }
-          />
+          <div
+            id="panel-pr-team"
+            role="tabpanel"
+            aria-labelledby="tab-pr-team"
+          >
+            <PRTeamJobdeskPanel
+              requests={requests}
+              onSelectMember={handleSelectTeamMember}
+            />
+          </div>
         )}
-
-        {/* Bar Filter 1 Baris + Dropdown Collapsible */}
-        <QueueFilterBar
-          filters={filters}
-          filteredCount={filteredRequests.length}
-          totalCount={requests.length}
-          activeFilterCount={activeFilterCount}
-          onChange={handleFilterChange}
-          onReset={handleResetFilters}
-        />
-
-        {/* Tabel Antrean Bersih */}
-        <RequestQueueTable
-          items={filteredRequests}
-          totalCount={requests.length}
-          isLoading={isLoadingQueue}
-          error={queueError}
-          hasActiveFilters={activeFilterCount > 0}
-          selectedTicketId={selectedRequest?.ticketId ?? null}
-          onSelectTicket={(item) => setSelectedRequest(item)}
-          onResetFilters={handleResetFilters}
-          onRetry={() => fetchRequests({ refresh: true })}
-        />
       </main>
 
       {/* Slide-over Drawer Triage (F5, F6, F8) */}

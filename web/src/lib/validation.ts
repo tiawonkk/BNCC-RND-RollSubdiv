@@ -4,6 +4,7 @@ import type {
   DesignRequest,
   MediaFormat,
   PublicDesignRequest,
+  RequesterUpdateInput,
   RequestStatus,
   UpdateRequestInput,
 } from "@/types/reqpr";
@@ -82,12 +83,13 @@ export function isValidGoogleDriveUrl(url: string): boolean {
 
 /**
  * Menghapus properti kontak pribadi pemohon (requesterContact & requesterEmail)
- * sepenuhnya dari objek publik untuk mematuhi batasan privasi F7.
+ * serta token rahasia (editToken) sepenuhnya dari objek publik untuk mematuhi privasi F7.
  */
 export function sanitizePublicRequest(req: DesignRequest): PublicDesignRequest {
   const {
     requesterContact: _requesterContact,
     requesterEmail: _requesterEmail,
+    editToken: _editToken,
     ...publicRequest
   } = req;
   return publicRequest;
@@ -273,6 +275,122 @@ export function validateUpdateRequest(
   ) {
     errors.gdriveResultUrl =
       "Tautan Google Drive hasil harus berupa URL https://drive.google.com atau https://docs.google.com yang valid.";
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  return { ok: true, data };
+}
+
+export function validateRequesterUpdate(
+  input: unknown
+): { ok: true; data: RequesterUpdateInput } | { ok: false; errors: Record<string, string> } {
+  if (!isPlainRecord(input)) {
+    return {
+      ok: false,
+      errors: { _form: "Payload pembaruan brief harus berupa objek JSON yang valid." },
+    };
+  }
+
+  const errors: Record<string, string> = {};
+  const data: RequesterUpdateInput = {};
+
+  if (input.division !== undefined) {
+    const division = typeof input.division === "string" ? input.division.trim() : "";
+    if (!division) {
+      errors.division = "Divisi pengaju wajib diisi.";
+    } else {
+      data.division = division;
+    }
+  }
+
+  if (input.requesterName !== undefined) {
+    const requesterName =
+      typeof input.requesterName === "string" ? input.requesterName.trim() : "";
+    if (!requesterName) {
+      errors.requesterName = "Nama pemohon wajib diisi.";
+    } else {
+      data.requesterName = requesterName;
+    }
+  }
+
+  if (input.requesterContact !== undefined) {
+    const requesterContact =
+      typeof input.requesterContact === "string" ? input.requesterContact.trim() : "";
+    if (!requesterContact) {
+      errors.requesterContact = "Nomor WhatsApp / kontak aktif wajib diisi.";
+    } else {
+      data.requesterContact = requesterContact;
+    }
+  }
+
+  if (input.title !== undefined) {
+    const title = typeof input.title === "string" ? input.title.trim() : "";
+    if (title.length < 5) {
+      errors.title = "Judul permintaan desain minimal 5 karakter.";
+    } else {
+      data.title = title;
+    }
+  }
+
+  if (input.mediaFormat !== undefined) {
+    const mediaFormatRaw =
+      typeof input.mediaFormat === "string" ? input.mediaFormat.trim() : "";
+    if (!mediaFormatRaw || !isMediaFormat(mediaFormatRaw)) {
+      errors.mediaFormat = "Format media harus dipilih dari daftar format baku.";
+    } else {
+      data.mediaFormat = mediaFormatRaw as MediaFormat;
+    }
+  }
+
+  if (input.dimensionsNote !== undefined) {
+    const dimensionsNote =
+      typeof input.dimensionsNote === "string" ? input.dimensionsNote.trim() : "";
+    if (!dimensionsNote) {
+      errors.dimensionsNote = "Spesifikasi ukuran atau rasio desain wajib diisi.";
+    } else {
+      data.dimensionsNote = dimensionsNote;
+    }
+  }
+
+  if (input.copywriting !== undefined) {
+    const copywriting =
+      typeof input.copywriting === "string" ? input.copywriting.trim() : "";
+    if (copywriting.length < 15) {
+      errors.copywriting = "Teks copywriting wajib diisi minimal 15 karakter.";
+    } else {
+      data.copywriting = copywriting;
+    }
+  }
+
+  if (input.deadlineAt !== undefined) {
+    const deadlineAt =
+      typeof input.deadlineAt === "string" ? input.deadlineAt.trim() : "";
+    if (!deadlineAt) {
+      errors.deadlineAt = "Tanggal deadline wajib diisi (format YYYY-MM-DD).";
+    } else if (!isValidIsoDate(deadlineAt)) {
+      errors.deadlineAt = "Tanggal deadline tidak valid; gunakan format YYYY-MM-DD.";
+    } else {
+      data.deadlineAt = deadlineAt;
+    }
+  }
+
+  if (input.assetDriveUrl !== undefined) {
+    if (input.assetDriveUrl === null) {
+      data.assetDriveUrl = "";
+    } else if (typeof input.assetDriveUrl !== "string") {
+      errors.assetDriveUrl = "Tautan aset referensi harus berupa teks URL.";
+    } else {
+      const assetDriveUrl = input.assetDriveUrl.trim();
+      if (assetDriveUrl.length > 0 && !isValidHttpsUrl(assetDriveUrl)) {
+        errors.assetDriveUrl =
+          "Tautan aset referensi harus berupa URL https:// yang valid.";
+      } else {
+        data.assetDriveUrl = assetDriveUrl;
+      }
+    }
   }
 
   if (Object.keys(errors).length > 0) {

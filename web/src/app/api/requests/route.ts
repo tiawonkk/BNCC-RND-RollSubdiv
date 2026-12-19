@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPrSessionFromCookies } from "@/lib/auth";
-import { createRequest, listRequests } from "@/lib/store";
+import { createRequestWithEmail, listRequests } from "@/lib/store";
 import { sanitizePublicRequest, validateCreateRequest } from "@/lib/validation";
 import type { DesignRequest } from "@/types/reqpr";
 
@@ -174,12 +174,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const created = await createRequest(validation.data);
+  const { request: created, manageUrl, emailDeliveryMode } =
+    await createRequestWithEmail(validation.data);
 
   return NextResponse.json(
     {
       data: sanitizePublicRequest(created),
       ticketId: created.ticketId,
+      manageUrl,
+      emailDeliveryMode,
     },
     { status: 201 }
   );

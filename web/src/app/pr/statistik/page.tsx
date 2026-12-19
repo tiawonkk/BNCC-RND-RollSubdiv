@@ -18,6 +18,7 @@ import type {
   PRSessionUser,
 } from "@/types/reqpr";
 import { EmailOutboxPanel } from "@/components/pr/EmailOutboxPanel";
+import { PRTeamJobdeskPanel } from "@/components/pr/PRTeamJobdeskPanel";
 import { StatsBarCharts } from "@/components/pr/StatsBarCharts";
 import { StatsKpiGrid } from "@/components/pr/StatsKpiGrid";
 import { formatDataModeLabel } from "@/components/pr/pr-helpers";
@@ -157,22 +158,24 @@ export default function PrStatistikPage() {
 
   if (isCheckingAuth) {
     return (
-      <div className="flex min-h-screen flex-col bg-white text-ink">
+      <div className="flex min-h-screen flex-col bg-canvas text-ink">
         <Navbar variant="pr" />
-        <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
           <div className="space-y-2">
-            <div className="h-7 w-40 animate-pulse rounded bg-neutral-100" />
-            <div className="h-4 w-56 animate-pulse rounded bg-neutral-100" />
+            <div className="h-7 w-40 animate-pulse rounded-lg bg-white" />
+            <div className="h-4 w-56 animate-pulse rounded-lg bg-white" />
           </div>
-          <div className="grid grid-cols-2 gap-6 border-y border-line-subtle py-6 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="space-y-2">
-                <div className="h-3 w-24 animate-pulse rounded bg-neutral-100" />
-                <div className="h-8 w-20 animate-pulse rounded bg-neutral-100" />
-              </div>
+              <div
+                key={idx}
+                className="h-28 animate-pulse rounded-2xl border border-line-subtle bg-white"
+              />
             ))}
           </div>
-          <TableSkeleton rows={5} />
+          <div className="rounded-2xl border border-line-subtle bg-white p-6">
+            <TableSkeleton rows={5} />
+          </div>
         </main>
         <Footer />
       </div>
@@ -180,34 +183,34 @@ export default function PrStatistikPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-ink">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar
         variant="pr"
         prUserName={user?.name}
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-10 px-4 py-8 sm:px-6 sm:py-10">
-        {/* Header Ringkas tanpa Kotak */}
+      <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        {/* Header Ringkas */}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <Link
               href="/pr"
-              className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink sm:min-h-[32px]"
+              className="inline-flex min-h-[34px] items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Antrean PR</span>
             </Link>
 
             <h1 className="mt-1 text-2xl font-semibold tracking-[-0.025em] text-ink">
-              Statistik PR
+              Statistik &amp; Tim PR
             </h1>
 
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums">
               <span>
                 {stats?.generatedAt
                   ? `Diperbarui ${formatDateTimeId(stats.generatedAt)}`
-                  : "Rekap KPI & Outbox Email"}
+                  : "Rekap KPI, Jobdesk Tim & Outbox Email"}
               </span>
               {stats ? (
                 <>
@@ -223,7 +226,7 @@ export default function PrStatistikPage() {
               type="button"
               onClick={() => loadAnalytics({ refresh: true })}
               disabled={isRefreshing || isLoading}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-line-subtle bg-white px-3.5 text-xs font-medium text-ink-secondary shadow-[0_1px_2px_rgba(17,24,39,0.03)] transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
@@ -235,7 +238,7 @@ export default function PrStatistikPage() {
             <a
               href="/api/export/xlsx"
               download
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface-2"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-medium text-white shadow-[0_1px_2px_rgba(17,24,39,0.06)] transition-colors duration-150 hover:bg-neutral-800"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Unduh XLSX</span>
@@ -245,46 +248,55 @@ export default function PrStatistikPage() {
 
         {/* Konten Utama */}
         {isLoading ? (
-          <div className="space-y-8">
-            <div className="grid grid-cols-2 gap-6 border-y border-line-subtle py-6 lg:grid-cols-4">
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="space-y-2.5">
-                  <div className="h-3 w-24 animate-pulse rounded bg-neutral-100" />
-                  <div className="h-8 w-20 animate-pulse rounded bg-neutral-100" />
-                  <div className="h-3 w-28 animate-pulse rounded bg-neutral-100" />
-                </div>
+                <div
+                  key={idx}
+                  className="h-28 animate-pulse rounded-2xl border border-line-subtle bg-white"
+                />
               ))}
             </div>
-            <TableSkeleton rows={5} />
+            <div className="rounded-2xl border border-line-subtle bg-white p-6">
+              <TableSkeleton rows={5} />
+            </div>
           </div>
         ) : errorMessage ? (
-          <ErrorState
-            title="Gagal memuat statistik & log email"
-            message={errorMessage}
-            onRetry={() => loadAnalytics({ refresh: true })}
-          />
-        ) : !stats || stats.totalRequests === 0 ? (
-          <div className="space-y-8">
-            <EmptyState
-              title="Belum ada data statistik"
-              description="KPI dan beban kerja PIC akan terhitung otomatis setelah permintaan masuk."
-              actionLabel="Buka Antrean PR"
-              actionHref="/pr"
+          <div className="rounded-2xl border border-line-subtle bg-white p-6 shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+            <ErrorState
+              title="Gagal memuat statistik & log email"
+              message={errorMessage}
+              onRetry={() => loadAnalytics({ refresh: true })}
             />
+          </div>
+        ) : !stats || stats.totalRequests === 0 ? (
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-line-subtle bg-white p-6 shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+              <EmptyState
+                title="Belum ada data statistik"
+                description="KPI dan beban kerja PIC akan terhitung otomatis setelah permintaan masuk."
+                actionLabel="Buka Antrean PR"
+                actionHref="/pr"
+              />
+            </div>
+            <PRTeamJobdeskPanel />
             <EmailOutboxPanel notifications={notifications} />
           </div>
         ) : (
-          <div className="space-y-10">
-            {/* 4 Angka KPI Tipografi Bersih (F10) */}
+          <div className="space-y-6">
+            {/* 4 Kartu KPI (F10) */}
             <StatsKpiGrid
               kpi={stats.kpi}
               totalRequests={stats.totalRequests}
             />
 
-            {/* Strip Distribusi + 2 Grafik Batang Horizontal */}
+            {/* Distribusi Status + 2 Grafik Batang Horizontal */}
             <StatsBarCharts stats={stats} />
 
-            {/* Outbox Email F9 Ringkas & Collapsible */}
+            {/* Daftar Jobdesk Tiap Anggota Tim PR */}
+            <PRTeamJobdeskPanel picStats={stats.byPic} />
+
+            {/* Outbox Email F9 (5 Pemicu) */}
             <EmailOutboxPanel notifications={notifications} />
           </div>
         )}

@@ -13,13 +13,13 @@ export const metadata: Metadata = {
 
 export default function StatusPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-ink">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar variant="portal" />
 
-      <main id="main-content" className="flex-1 bg-white">
-        <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-20">
-          {/* Minimal Header */}
-          <header className="flex flex-col gap-4 pb-8 sm:flex-row sm:items-end sm:justify-between">
+      <main id="main-content" className="flex-1">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+          {/* Header */}
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-3xl">
                 Status Permintaan
@@ -29,13 +29,21 @@ export default function StatusPage() {
               </p>
             </div>
 
-            <Link
-              href="/request"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:scale-[0.99]"
-            >
-              <span>Buat Request</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/request/kelola"
+                className="inline-flex min-h-[42px] items-center justify-center rounded-full border border-line-strong bg-white px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-ink active:scale-[0.99]"
+              >
+                Kelola / Revisi Tiket
+              </Link>
+              <Link
+                href="/request"
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:scale-[0.99]"
+              >
+                <span>Buat Request</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </header>
 
           <Suspense fallback={<CardSkeleton rows={4} />}>

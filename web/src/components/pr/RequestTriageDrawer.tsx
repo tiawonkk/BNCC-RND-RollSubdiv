@@ -13,7 +13,12 @@ import {
   X,
 } from "lucide-react";
 import { StatusBadge } from "@/components/shared";
-import { PR_DESIGNERS, REQUEST_STATUSES, STATUS_META } from "@/lib/constants";
+import {
+  PR_DESIGNERS,
+  PR_TEAM_MEMBERS,
+  REQUEST_STATUSES,
+  STATUS_META,
+} from "@/lib/constants";
 import {
   formatDateId,
   formatDateTimeId,
@@ -118,8 +123,14 @@ export function RequestTriageDrawer({
   const isRevisionStatus = status === "Perlu Revisi Brief";
   const isDoneStatus = status === "Selesai";
   const willTriggerEmail =
-    (status === "Diterima (ACC)" || status === "Selesai") &&
+    (status === "Diterima (ACC)" ||
+      status === "Perlu Revisi Brief" ||
+      status === "Selesai") &&
     status !== request.status;
+
+  const selectedTeamMember = PR_TEAM_MEMBERS.find(
+    (member) => member.name === picDesigner
+  );
 
   async function handleCopyText(fieldKey: string, value: string) {
     if (!value) return;
@@ -285,7 +296,7 @@ export function RequestTriageDrawer({
             disabled={isSubmitting}
             onClick={onClose}
             aria-label="Tutup panel tinjauan tiket"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-muted transition-colors duration-150 hover:bg-canvas hover:text-ink disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -298,10 +309,10 @@ export function RequestTriageDrawer({
           noValidate
         >
           <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
-            {/* Baris Ringkas Kontak Internal Pemohon (Langsung Terlihat untuk Staf PR) */}
+            {/* Baris Ringkas Kontak Internal Pemohon */}
             <section
               aria-label="Kontak pemohon"
-              className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-subtle pb-4 text-xs"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line-subtle bg-surface-2 px-3.5 py-2.5 text-xs"
             >
               <span className="font-medium text-ink">
                 {request.requesterName}
@@ -313,7 +324,7 @@ export function RequestTriageDrawer({
                     href={waHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1 font-mono tabular-nums text-ink-secondary underline-offset-2 hover:text-accent hover:underline sm:min-h-[32px]"
+                    className="inline-flex min-h-[34px] items-center gap-1 font-mono tabular-nums text-ink-secondary underline-offset-2 hover:text-accent hover:underline"
                   >
                     <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>{request.requesterContact}</span>
@@ -328,7 +339,7 @@ export function RequestTriageDrawer({
                   type="button"
                   onClick={() => handleCopyText("wa", request.requesterContact)}
                   aria-label="Salin nomor WhatsApp pemohon"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink sm:h-8 sm:w-8"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-white hover:text-ink"
                 >
                   {copiedField === "wa" ? (
                     <Check className="h-3 w-3 text-[#15803D]" aria-hidden="true" />
@@ -341,7 +352,7 @@ export function RequestTriageDrawer({
               <span className="inline-flex min-w-0 items-center gap-1 text-ink-secondary">
                 <a
                   href={`mailto:${request.requesterEmail}`}
-                  className="inline-flex min-h-[40px] max-w-[220px] items-center gap-1 truncate font-mono text-ink-secondary underline-offset-2 hover:text-accent hover:underline sm:min-h-[32px]"
+                  className="inline-flex min-h-[34px] max-w-[220px] items-center gap-1 truncate font-mono text-ink-secondary underline-offset-2 hover:text-accent hover:underline"
                 >
                   <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span className="truncate">{request.requesterEmail}</span>
@@ -352,7 +363,7 @@ export function RequestTriageDrawer({
                     handleCopyText("email", request.requesterEmail)
                   }
                   aria-label="Salin email pemohon"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink sm:h-8 sm:w-8"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-white hover:text-ink"
                 >
                   {copiedField === "email" ? (
                     <Check className="h-3 w-3 text-[#15803D]" aria-hidden="true" />
@@ -363,7 +374,7 @@ export function RequestTriageDrawer({
               </span>
             </section>
 
-            {/* Bagian Utama: Aksi PR (Diprioritaskan di Atas) */}
+            {/* Bagian Utama: Aksi PR */}
             <section
               aria-label="Aksi triage dan pembaruan status PR"
               className="space-y-5"
@@ -371,7 +382,7 @@ export function RequestTriageDrawer({
               {formError ? (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-[#EF4444]/35 bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]"
+                  className="flex items-start gap-2.5 rounded-xl border border-[#EF4444]/35 bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]"
                 >
                   <AlertCircle
                     className="mt-0.5 h-4 w-4 shrink-0"
@@ -401,14 +412,16 @@ export function RequestTriageDrawer({
                           setFormError(null);
                           setFieldErrors({});
                         }}
-                        className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg border px-3 text-xs transition-colors duration-150 ${
+                        className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 text-xs transition-colors duration-150 ${
                           selected
-                            ? "border-accent bg-accent-soft font-semibold text-accent"
+                            ? "border-ink bg-ink font-medium text-white"
                             : "border-line-subtle bg-white font-medium text-ink-secondary hover:border-line-strong hover:text-ink"
                         }`}
                       >
                         <span
-                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${meta.dotClass}`}
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                            selected ? "bg-[#D9F99D]" : meta.dotClass
+                          }`}
                           aria-hidden="true"
                         />
                         <span>{STATUS_OPTION_LABEL[optionStatus]}</span>
@@ -423,19 +436,55 @@ export function RequestTriageDrawer({
                 ) : null}
 
                 {willTriggerEmail ? (
-                  <p className="border-l-2 border-accent pl-3 text-xs text-ink-secondary">
-                    Menyimpan status{" "}
-                    <strong className="font-medium text-ink">{status}</strong>{" "}
-                    otomatis mencatat email F9 ke{" "}
-                    <span className="font-mono text-ink">
-                      {request.requesterEmail}
-                    </span>
-                    .
-                  </p>
+                  <div className="rounded-xl border border-[#84CC16]/35 bg-[#D9F99D]/25 px-3.5 py-2.5 text-xs leading-relaxed text-[#1A2E05]">
+                    {status === "Perlu Revisi Brief" ? (
+                      <>
+                        Menyimpan status{" "}
+                        <strong className="font-semibold">
+                          Perlu Revisi Brief
+                        </strong>{" "}
+                        otomatis mengirim/mencatat email catatan revisi beserta{" "}
+                        <strong className="font-semibold">
+                          Magic Link revisi mandiri
+                        </strong>{" "}
+                        ke{" "}
+                        <span className="font-mono">
+                          {request.requesterEmail}
+                        </span>
+                        .
+                      </>
+                    ) : status === "Selesai" ? (
+                      <>
+                        Menyimpan status{" "}
+                        <strong className="font-semibold">Selesai</strong>{" "}
+                        otomatis mengirim/mencatat email penyelesaian beserta{" "}
+                        <strong className="font-semibold">
+                          tautan hasil Google Drive
+                        </strong>{" "}
+                        ke{" "}
+                        <span className="font-mono">
+                          {request.requesterEmail}
+                        </span>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        Menyimpan status{" "}
+                        <strong className="font-semibold">
+                          Diterima (ACC)
+                        </strong>{" "}
+                        otomatis mengirim/mencatat email konfirmasi ACC ke{" "}
+                        <span className="font-mono">
+                          {request.requesterEmail}
+                        </span>
+                        .
+                      </>
+                    )}
+                  </div>
                 ) : null}
               </fieldset>
 
-              {/* PIC Desainer */}
+              {/* PIC Desainer (F8) */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="drawer-pic-designer"
@@ -448,7 +497,7 @@ export function RequestTriageDrawer({
                   value={picDesigner}
                   onChange={(e) => setPicDesigner(e.target.value)}
                   disabled={isSubmitting}
-                  className="min-h-[42px] w-full rounded-lg border border-line-subtle bg-white px-3 text-sm text-ink transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
+                  className="min-h-[42px] w-full rounded-xl border border-line-subtle bg-white px-3 text-sm text-ink transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
                 >
                   <option value="">Belum Ditugaskan</option>
                   {PR_DESIGNERS.map((designer) => (
@@ -457,6 +506,17 @@ export function RequestTriageDrawer({
                     </option>
                   ))}
                 </select>
+                {selectedTeamMember ? (
+                  <p className="text-xs text-ink-muted">
+                    <span className="font-medium text-ink-secondary">
+                      {selectedTeamMember.role}
+                    </span>
+                    <span className="mx-1.5" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>{selectedTeamMember.specialization}</span>
+                  </p>
+                ) : null}
                 {fieldErrors.picDesigner ? (
                   <p role="alert" className="text-xs font-medium text-[#991B1B]">
                     {fieldErrors.picDesigner}
@@ -505,7 +565,7 @@ export function RequestTriageDrawer({
                       ? "Jelaskan bagian brief yang perlu dilengkapi..."
                       : "Catatan singkat untuk tim atau pemohon..."
                   }
-                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted transition-colors duration-150 focus:border-accent disabled:bg-surface-2 ${
+                  className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted transition-colors duration-150 focus:border-accent disabled:bg-surface-2 ${
                     fieldErrors.prNotes
                       ? "border-[#EF4444]"
                       : "border-line-subtle hover:border-line-strong"
@@ -536,7 +596,7 @@ export function RequestTriageDrawer({
                     type="button"
                     onClick={handleFillDemoGdrive}
                     disabled={isSubmitting}
-                    className="inline-flex min-h-[40px] items-center px-1 text-xs font-medium text-accent transition-colors hover:text-accent-hover hover:underline disabled:opacity-50"
+                    className="inline-flex min-h-[34px] items-center px-1 text-xs font-medium text-accent transition-colors hover:text-accent-hover hover:underline disabled:opacity-50"
                   >
                     Isi Contoh Link
                   </button>
@@ -561,7 +621,7 @@ export function RequestTriageDrawer({
                     aria-required={isDoneStatus}
                     aria-invalid={Boolean(fieldErrors.gdriveResultUrl)}
                     placeholder="https://drive.google.com/drive/folders/..."
-                    className={`min-h-[42px] flex-1 rounded-lg border bg-white px-3 font-mono text-xs text-ink placeholder:font-sans placeholder:text-sm placeholder:text-ink-muted transition-colors duration-150 focus:border-accent disabled:bg-surface-2 ${
+                    className={`min-h-[42px] flex-1 rounded-xl border bg-white px-3.5 font-mono text-xs text-ink placeholder:font-sans placeholder:text-sm placeholder:text-ink-muted transition-colors duration-150 focus:border-accent disabled:bg-surface-2 ${
                       fieldErrors.gdriveResultUrl
                         ? "border-[#EF4444]"
                         : "border-line-subtle hover:border-line-strong"
@@ -573,7 +633,7 @@ export function RequestTriageDrawer({
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Buka tautan hasil Google Drive di tab baru"
-                      className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+                      className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
                     >
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       <span className="hidden sm:inline">Buka</span>
@@ -589,10 +649,10 @@ export function RequestTriageDrawer({
               </div>
             </section>
 
-            {/* Progressive Disclosure: Detail Brief & Riwayat Waktu */}
-            <div className="divide-y divide-line-subtle border-y border-line-subtle">
+            {/* Progressive Disclosure: Detail Brief & Riwayat Waktu (Tertutup Default) */}
+            <div className="divide-y divide-line-subtle overflow-hidden rounded-xl border border-line-subtle bg-surface-2/40">
               {/* Collapsible 1: Detail Brief (Copywriting, Dimensi, Aset) */}
-              <section aria-label="Detail brief panjang">
+              <section aria-label="Detail brief panjang" className="px-4">
                 <button
                   type="button"
                   onClick={() => setShowBriefDetail((prev) => !prev)}
@@ -644,7 +704,7 @@ export function RequestTriageDrawer({
                           onClick={() =>
                             handleCopyText("copy", request.copywriting)
                           }
-                          className="inline-flex min-h-[40px] items-center gap-1 text-xs font-medium text-accent hover:text-accent-hover sm:min-h-[32px]"
+                          className="inline-flex min-h-[32px] items-center gap-1 text-xs font-medium text-accent hover:text-accent-hover"
                         >
                           {copiedField === "copy" ? (
                             <>
@@ -659,7 +719,7 @@ export function RequestTriageDrawer({
                           )}
                         </button>
                       </div>
-                      <p className="max-w-[65ch] whitespace-pre-wrap break-words border-l-2 border-line-subtle pl-3 text-sm leading-relaxed text-ink">
+                      <p className="max-w-[65ch] whitespace-pre-wrap break-words rounded-lg border border-line-subtle bg-white p-3 text-sm leading-relaxed text-ink">
                         {request.copywriting || "—"}
                       </p>
                     </div>
@@ -694,7 +754,7 @@ export function RequestTriageDrawer({
               </section>
 
               {/* Collapsible 2: Riwayat Waktu */}
-              <section aria-label="Riwayat timestamp tiket">
+              <section aria-label="Riwayat timestamp tiket" className="px-4">
                 <button
                   type="button"
                   onClick={() => setShowTimeline((prev) => !prev)}
@@ -761,14 +821,14 @@ export function RequestTriageDrawer({
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-line-subtle bg-white px-4 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-full border border-line-subtle bg-white px-4 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-ink px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>

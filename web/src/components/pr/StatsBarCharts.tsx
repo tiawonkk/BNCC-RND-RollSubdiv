@@ -29,11 +29,14 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
   );
 
   return (
-    <div className="space-y-10">
-      {/* Strip Distribusi Status Ramping */}
-      <section aria-label="Distribusi status seluruh tiket" className="bg-white">
+    <div className="space-y-4">
+      {/* Strip Distribusi Status dalam Kartu Putih */}
+      <section
+        aria-label="Distribusi status seluruh tiket"
+        className="rounded-2xl border border-line-subtle bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)] sm:p-6"
+      >
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold tracking-[-0.01em] text-ink">
+          <h2 className="text-sm font-semibold tracking-[-0.015em] text-ink">
             Distribusi Status
           </h2>
           <span className="text-xs text-ink-muted tabular-nums">
@@ -42,7 +45,7 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
         </div>
 
         <div
-          className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-surface-2"
+          className="mt-3.5 flex h-2.5 w-full overflow-hidden rounded-full bg-canvas"
           role="img"
           aria-label="Grafik proporsi status permintaan desain"
         >
@@ -62,7 +65,7 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
           })}
         </div>
 
-        <dl className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs tabular-nums">
+        <dl className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs tabular-nums">
           {REQUEST_STATUSES.map((status) => {
             const meta = STATUS_META[status];
             const count = stats.statusCounts[status] ?? 0;
@@ -70,7 +73,7 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
               <div key={status} className="inline-flex items-center gap-1.5">
                 <dt className="inline-flex items-center gap-1.5 text-ink-muted">
                   <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${meta.dotClass}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${meta.dotClass}`}
                     aria-hidden="true"
                   />
                   <span>{meta.shortLabel}</span>
@@ -82,14 +85,17 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
         </dl>
       </section>
 
-      {/* 2 Grafik Batang Horizontal Bersih */}
-      <div className="grid grid-cols-1 gap-10 border-t border-line-subtle pt-8 lg:grid-cols-2">
+      {/* 2 Grafik Batang Horizontal dalam Kartu Putih */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Grafik 1: Request per Divisi */}
-        <section aria-labelledby="chart-division-heading" className="bg-white">
+        <section
+          aria-labelledby="chart-division-heading"
+          className="rounded-2xl border border-line-subtle bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)] sm:p-6"
+        >
           <header className="flex items-baseline justify-between gap-3">
             <h2
               id="chart-division-heading"
-              className="text-sm font-semibold tracking-[-0.01em] text-ink"
+              className="text-sm font-semibold tracking-[-0.015em] text-ink"
             >
               Request per Divisi
             </h2>
@@ -103,7 +109,7 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2 w-2 rounded-full bg-accent"
+                  className="h-2 w-2 rounded-full bg-ink"
                   aria-hidden="true"
                 />
                 Berjalan
@@ -135,7 +141,7 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
                     </div>
 
                     <div
-                      className="flex h-2 w-full overflow-hidden rounded-full bg-surface-2"
+                      className="flex h-2 w-full overflow-hidden rounded-full bg-canvas"
                       role="img"
                       aria-label={`${row.division}: ${row.completed} selesai, ${row.inProgress} berjalan, total ${row.total}`}
                     >
@@ -147,7 +153,7 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
                       ) : null}
                       {row.inProgress > 0 ? (
                         <div
-                          className="h-full bg-accent transition-all duration-200"
+                          className="h-full bg-ink transition-all duration-200"
                           style={{ width: `${inProgressPct}%` }}
                         />
                       ) : null}
@@ -160,25 +166,28 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
         </section>
 
         {/* Grafik 2: Beban Kerja per PIC Desainer */}
-        <section aria-labelledby="chart-pic-heading" className="bg-white">
+        <section
+          aria-labelledby="chart-pic-heading"
+          className="rounded-2xl border border-line-subtle bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)] sm:p-6"
+        >
           <header className="flex items-baseline justify-between gap-3">
             <h2
               id="chart-pic-heading"
-              className="text-sm font-semibold tracking-[-0.01em] text-ink"
+              className="text-sm font-semibold tracking-[-0.015em] text-ink"
             >
               Beban Kerja PIC
             </h2>
             <div className="flex items-center gap-3 text-[11px] text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2 w-2 rounded-full bg-[#0369A1]"
+                  className="h-2 w-2 rounded-full bg-ink"
                   aria-hidden="true"
                 />
                 Aktif
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2 w-2 rounded-full bg-[#15803D]"
+                  className="h-2 w-2 rounded-full bg-[#65A30D]"
                   aria-hidden="true"
                 />
                 Selesai
@@ -217,19 +226,19 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
                     </div>
 
                     <div
-                      className="flex h-2 w-full overflow-hidden rounded-full bg-surface-2"
+                      className="flex h-2 w-full overflow-hidden rounded-full bg-canvas"
                       role="img"
                       aria-label={`${displayName}: ${row.activeCount} aktif, ${row.completedCount} selesai, total ${row.totalCount}`}
                     >
                       {row.activeCount > 0 ? (
                         <div
-                          className="h-full bg-[#0369A1] transition-all duration-200"
+                          className="h-full bg-ink transition-all duration-200"
                           style={{ width: `${activePct}%` }}
                         />
                       ) : null}
                       {row.completedCount > 0 ? (
                         <div
-                          className="h-full bg-[#15803D] transition-all duration-200"
+                          className="h-full bg-[#65A30D] transition-all duration-200"
                           style={{ width: `${completedPct}%` }}
                         />
                       ) : null}

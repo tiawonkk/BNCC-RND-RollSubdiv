@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ChevronDown,
@@ -157,7 +158,7 @@ export function PublicStatusTracker() {
   }
 
   return (
-    <div className="bg-white">
+    <div className="rounded-2xl border border-line-subtle bg-white p-5 shadow-[0_1px_2px_rgba(17,24,39,0.04)] sm:p-6">
       {/* Compact Search & Filter Bar */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -172,7 +173,7 @@ export function PublicStatusTracker() {
             value={queryInput}
             onChange={(e) => setQueryInput(e.target.value)}
             placeholder="Cari tiket, judul, atau pemohon..."
-            className="block min-h-[44px] w-full rounded-lg border border-line-strong bg-white py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted/70 transition-colors duration-150 hover:border-ink-muted focus:border-ink focus:outline-none"
+            className="block min-h-[44px] w-full rounded-xl border border-line-strong bg-white py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-muted/70 transition-colors duration-150 hover:border-ink-muted focus:border-ink focus:outline-none"
           />
           {queryInput ? (
             <button
@@ -182,7 +183,7 @@ export function PublicStatusTracker() {
                 setDebouncedQuery("");
               }}
               aria-label="Hapus pencarian"
-              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -196,7 +197,7 @@ export function PublicStatusTracker() {
               aria-label="Filter divisi"
               value={division}
               onChange={(e) => setDivision(e.target.value)}
-              className="block h-11 w-full appearance-none truncate rounded-lg border border-line-strong bg-white pl-3 pr-8 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-ink focus:outline-none"
+              className="block h-11 w-full appearance-none truncate rounded-xl border border-line-strong bg-white pl-3 pr-8 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-ink focus:outline-none"
             >
               <option value="">Semua Divisi</option>
               {DIVISIONS.map((div) => (
@@ -217,7 +218,7 @@ export function PublicStatusTracker() {
               aria-label="Filter status"
               value={status}
               onChange={(e) => setStatus(e.target.value as RequestStatus | "")}
-              className="block h-11 w-full appearance-none truncate rounded-lg border border-line-strong bg-white pl-3 pr-8 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-ink focus:outline-none"
+              className="block h-11 w-full appearance-none truncate rounded-xl border border-line-strong bg-white pl-3 pr-8 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-ink focus:outline-none"
             >
               <option value="">Semua Status</option>
               {REQUEST_STATUSES.map((st) => (
@@ -238,7 +239,7 @@ export function PublicStatusTracker() {
             disabled={isLoading || isRefreshing}
             aria-label="Muat ulang daftar"
             title="Muat ulang"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line-subtle bg-white text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line-subtle bg-white text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw
               className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
@@ -274,7 +275,7 @@ export function PublicStatusTracker() {
       </div>
 
       {/* States & Flat Ticket List */}
-      <div className="mt-6">
+      <div className="mt-5">
         {isLoading ? (
           <CardSkeleton rows={4} />
         ) : errorMessage ? (
@@ -303,11 +304,14 @@ export function PublicStatusTracker() {
           <ul
             role="list"
             aria-label="Daftar tiket permintaan desain"
-            className="divide-y divide-line-subtle border-y border-line-subtle bg-white"
+            className="divide-y divide-line-subtle border-t border-line-subtle"
           >
             {requests.map((item) => {
               const isExpanded = expandedIds.includes(item.ticketId);
               const isRevision = item.status === "Perlu Revisi Brief";
+              const canManageSelf =
+                item.status === "Menunggu ACC" ||
+                item.status === "Perlu Revisi Brief";
               const canDownload =
                 item.status === "Selesai" &&
                 isValidExternalUrl(item.gdriveResultUrl);
@@ -318,7 +322,7 @@ export function PublicStatusTracker() {
               const detailPanelId = `ticket-detail-${item.ticketId}`;
 
               return (
-                <li key={item.ticketId} className="bg-white">
+                <li key={item.ticketId}>
                   {/* Compact Default Row */}
                   <div className="flex flex-col gap-3 py-4 transition-colors hover:bg-surface-2/50 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div
@@ -367,16 +371,25 @@ export function PublicStatusTracker() {
                       </div>
                     </div>
 
-                    {/* Right Side: Status + Drive + Detail Toggle */}
+                    {/* Right Side: Status + Manage/Drive + Detail Toggle */}
                     <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
                       <StatusBadge status={item.status} size="sm" />
+
+                      {canManageSelf ? (
+                        <Link
+                          href={`/request/kelola?id=${encodeURIComponent(item.ticketId)}`}
+                          className="inline-flex min-h-[34px] items-center rounded-full border border-line-subtle bg-surface-2 px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+                        >
+                          Revisi / Kelola
+                        </Link>
+                      ) : null}
 
                       {canDownload ? (
                         <a
                           href={item.gdriveResultUrl.trim()}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-ink px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:scale-[0.99]"
+                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:scale-[0.99]"
                         >
                           <span>Buka Drive</span>
                           <ExternalLink
@@ -391,7 +404,7 @@ export function PublicStatusTracker() {
                         onClick={() => toggleExpanded(item.ticketId)}
                         aria-expanded={isExpanded}
                         aria-controls={detailPanelId}
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-line-subtle bg-white px-2.5 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink"
                       >
                         <span>Detail</span>
                         <ChevronDown
@@ -410,12 +423,12 @@ export function PublicStatusTracker() {
                       id={detailPanelId}
                       className="space-y-4 border-t border-line-subtle/70 pb-5 pt-4 text-xs"
                     >
-                      {/* Revision Note (Highlighted Cleanly When Needed) */}
+                      {/* Revision Note */}
                       {isRevision ? (
                         <div
                           role="note"
                           aria-label="Catatan revisi PR"
-                          className="rounded-lg border border-[#EF4444]/35 bg-[#FEF2F2]/70 px-3.5 py-2.5 text-[#991B1B]"
+                          className="rounded-xl border border-[#EF4444]/35 bg-[#FEF2F2]/70 px-3.5 py-2.5 text-[#991B1B]"
                         >
                           <p className="font-semibold">Catatan Revisi PR</p>
                           <p className="mt-1 break-words leading-relaxed">
@@ -432,7 +445,7 @@ export function PublicStatusTracker() {
                         </div>
                       ) : null}
 
-                      {/* Metadata Grid (Strictly No WA/Email) */}
+                      {/* Metadata Grid (Strictly No WA/Email/editToken) */}
                       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 md:grid-cols-4">
                         <div>
                           <dt className="text-ink-muted">Format Media</dt>

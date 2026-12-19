@@ -57,3 +57,18 @@ export function getDeadlineBadge(
   }
   return { label: `H-${diffDays}`, tone: "neutral" };
 }
+
+/**
+ * Mengubah URL Magic Link absolut (mis. http://localhost:3000/request/kelola?...)
+ * menjadi path relatif agar navigasi in-app selalu memakai origin/port aktif.
+ */
+export function toRelativeManageHref(url: string): string {
+  if (!url) return "/request/kelola";
+  if (url.startsWith("/")) return url;
+  try {
+    const parsed = new URL(url);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}

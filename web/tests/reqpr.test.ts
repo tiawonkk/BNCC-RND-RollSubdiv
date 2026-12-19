@@ -11,15 +11,21 @@ import { DUMMY_PR_CREDENTIALS } from "@/lib/constants";
 import {
   computeMonthlyStats,
   createRequest,
+  deleteRequestByRequester,
+  getRequestById,
+  getRequestForOwner,
   listNotifications,
   listRequests,
+  requestMagicLink,
   resetStoreCache,
   updateRequest,
+  updateRequestByRequester,
 } from "@/lib/store";
 import {
   isValidGoogleDriveUrl,
   sanitizePublicRequest,
   validateCreateRequest,
+  validateRequesterUpdate,
   validateUpdateRequest,
 } from "@/lib/validation";
 import { buildMasterWorkbookBuffer } from "@/lib/xlsx-export";
@@ -729,5 +735,228 @@ describe("End-to-End Store Flow (createRequest -> updateRequest -> listNotificat
     );
     expect(doneLog).toBeDefined();
     expect(doneLog?.bodyPreview).toContain(finalDriveUrl);
+  });
+
+  it("sanitizePublicRequest menghapus editToken (0 kebocoran token rahasia di publik)", () => {
+    const source = buildRequestFixture({
+      editToken: "a1b2c3d4e5f60718293a4b5c",
+    });
+
+    const sanitized = sanitizePublicRequest(source);
+    const sanitizedRecord = sanitized as unknown as Record<string, unknown>;
+
+    expect("editToken" in sanitized).toBe(false);
+    expect(sanitizedRecord.editToken).toBeUndefined();
+    expect("requesterContact" in sanitized).toBe(false);
+    expect("requesterEmail" in sanitized).toBe(false);
+    expect(source.editToken).toBe("a1b2c3d4e5f60718293a4b5c");
+  });
+
+  it("validateRequesterUpdate memvalidasi field opsional pemohon secara ketat", () => {
+    const valid = validateRequesterUpdate({
+      title: "Judul Baru Setelah Revisi Brief",
+      copywriting: "Copywriting revisi yang sudah lengkap minimal 15 karakter.",
+      deadlineAt: "2027-02-20",
+      assetDriveUrl: "",
+    });
+    expect(valid.ok).toBe(true);
+
+    const invalid = validateRequesterUpdate({
+      title: "Abc",
+      copywriting: "Pendek",
+      deadlineAt: "2027-99-99",
+      mediaFormat: "Format Tidak Dikenal",
+      assetDriveUrl: "http://insecure.example.com/file",
+    });
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.errors.title).toBeDefined();
+      expect(invalid.errors.copywriting).toBeDefined();
+      expect(invalid.errors.deadlineAt).toBeDefined();
+      expect(invalid.errors.mediaFormat).toBeDefined();
+      expect(invalid.errors.assetDriveUrl).toBeDefined();
+    }
+  });
+
+  it("updateRequest ke Perlu Revisi Brief otomatis memicu email berisi manageUrl & pemohon dapat revisi balik ke Menunggu ACC", async () => {
+    const created = await createRequest(
+      buildValidCreatePayload({
+        title: "Poster Uji Alur Revisi Brief Mandiri",
+      })
+    );
+    expect(created.editToken).toBeTruthy();
+
+    // Cek email otomatis "Request Masuk" saat submit
+    const logsAfterCreate = await listNotifications();
+    const incomingLog = logsAfterCreate.find(
+      (n) =>
+        n.ticketId === created.ticketId && n.triggerStatus === "Request Masuk"
+    );
+    expect(incomingLog).toBeDefined();
+    expect(incomingLog?.manageUrl).toContain(created.ticketId);
+    expect(incomingLog?.manageUrl).toContain(created.editToken!);
+
+    // Tim PR mengubah status ke Perlu Revisi Brief -> memicu email berisi manageUrl & alasan
+    const revisionNote =
+      "Mohon lengkapi jadwal acara dan buka akses folder aset Google Drive.";
+    const revResult = await updateRequest(created.ticketId, {
+      status: "Perlu Revisi Brief",
+      prNotes: revisionNote,
+    });
+    expect(revResult).not.toBeNull();
+    expect(revResult!.notification).not.toBeNull();
+    expect(revResult!.notification?.triggerStatus).toBe("Perlu Revisi Brief");
+    expect(revResult!.notification?.manageUrl).toContain(created.ticketId);
+    expect(revResult!.notification?.manageUrl).toContain(created.editToken!);
+    expect(revResult!.notification?.bodyPreview).toContain(revisionNote);
+
+    // Pemohon lain dengan token salah ditolak (403)
+    const wrongTokenEdit = await updateRequestByRequester(
+      created.ticketId,
+      "token-palsu-tidak-sah-000",
+      { title: "Judul Percobaan Tidak Sah" }
+    );
+    expect(wrongTokenEdit.ok).toBe(false);
+    if (!wrongTokenEdit.ok) {
+      expect(wrongTokenEdit.code).toBe(403);
+    }
+
+    // Pemohon asli akses getRequestForOwner berhasil tanpa membocorkan editToken
+    const ownerRead = await getRequestForOwner(
+      created.ticketId,
+      created.editToken!
+    );
+    expect(ownerRead.ok).toBe(true);
+    if (ownerRead.ok) {
+      expect("editToken" in ownerRead.request).toBe(false);
+      expect(ownerRead.request.ticketId).toBe(created.ticketId);
+    }
+
+    // Pemohon asli edit dengan token benar -> otomatis kembali ke Menunggu ACC
+    const validEdit = await updateRequestByRequester(
+      created.ticketId,
+      created.editToken!,
+      {
+        title: "Poster Uji Revisi Brief — Sudah Dilengkapi",
+        copywriting:
+          "Jadwal lengkap 28 Des 2026 pukul 13.00 WIB, folder aset sudah dibuka untuk publik.",
+      }
+    );
+    expect(validEdit.ok).toBe(true);
+    if (validEdit.ok) {
+      expect(validEdit.resubmittedFromRevision).toBe(true);
+      expect(validEdit.request.status).toBe("Menunggu ACC");
+      expect(validEdit.request.title).toBe(
+        "Poster Uji Revisi Brief — Sudah Dilengkapi"
+      );
+      expect("editToken" in validEdit.request).toBe(false);
+    }
+  });
+
+  it("deleteRequestByRequester menolak token salah (403), menolak status Diproses/Selesai (409), dan berhasil saat Menunggu ACC", async () => {
+    // 1. Tiket Menunggu ACC -> tolak token salah (403), sukses dengan token benar
+    const draftTicket = await createRequest(
+      buildValidCreatePayload({
+        title: "Poster Uji Pembatalan Mandiri Pemohon",
+      })
+    );
+
+    const wrongTokenDelete = await deleteRequestByRequester(
+      draftTicket.ticketId,
+      "token-orang-lain-1234567"
+    );
+    expect(wrongTokenDelete.ok).toBe(false);
+    if (!wrongTokenDelete.ok) {
+      expect(wrongTokenDelete.code).toBe(403);
+    }
+
+    const okDelete = await deleteRequestByRequester(
+      draftTicket.ticketId,
+      draftTicket.editToken!
+    );
+    expect(okDelete.ok).toBe(true);
+    if (okDelete.ok) {
+      expect(okDelete.ticketId).toBe(draftTicket.ticketId);
+    }
+    expect(await getRequestById(draftTicket.ticketId)).toBeNull();
+
+    // 2. Tiket berstatus Diproses -> ditolak (409)
+    const activeTicket = await createRequest(
+      buildValidCreatePayload({
+        title: "Poster Uji Kunci Status Produksi",
+      })
+    );
+    await updateRequest(activeTicket.ticketId, {
+      status: "Diproses",
+      picDesigner: "Raka Mahendra",
+    });
+
+    const lockedDelete = await deleteRequestByRequester(
+      activeTicket.ticketId,
+      activeTicket.editToken!
+    );
+    expect(lockedDelete.ok).toBe(false);
+    if (!lockedDelete.ok) {
+      expect(lockedDelete.code).toBe(409);
+    }
+
+    const lockedEdit = await updateRequestByRequester(
+      activeTicket.ticketId,
+      activeTicket.editToken!,
+      { title: "Tidak Boleh Diedit Saat Diproses" }
+    );
+    expect(lockedEdit.ok).toBe(false);
+    if (!lockedEdit.ok) {
+      expect(lockedEdit.code).toBe(409);
+    }
+
+    // 3. Tiket berstatus Selesai -> ditolak (409)
+    await updateRequest(activeTicket.ticketId, {
+      status: "Selesai",
+      gdriveResultUrl: "https://drive.google.com/drive/folders/1FinalLockedTest",
+    });
+    const completedDelete = await deleteRequestByRequester(
+      activeTicket.ticketId,
+      activeTicket.editToken!
+    );
+    expect(completedDelete.ok).toBe(false);
+    if (!completedDelete.ok) {
+      expect(completedDelete.code).toBe(409);
+    }
+  });
+
+  it("requestMagicLink menolak email berbeda (403) dan mengirim email untuk email cocok (termasuk tiket seed)", async () => {
+    const seedTicket = await getRequestById("REQ-202612-010");
+    expect(seedTicket).not.toBeNull();
+    expect(seedTicket?.editToken).toBeTruthy();
+
+    const mismatch = await requestMagicLink(
+      "REQ-202612-010",
+      "orang.lain@org.local"
+    );
+    expect(mismatch.ok).toBe(false);
+    if (!mismatch.ok) {
+      expect(mismatch.code).toBe(403);
+    }
+
+    const matched = await requestMagicLink(
+      "REQ-202612-010",
+      seedTicket!.requesterEmail.toUpperCase()
+    );
+    expect(matched.ok).toBe(true);
+    if (matched.ok) {
+      expect(matched.deliveryMode).toBe("DUMMY_LOG");
+      expect(matched.manageUrl).toContain("REQ-202612-010");
+      expect(matched.manageUrl).toContain(seedTicket!.editToken!);
+      expect(matched.notification.triggerStatus).toBe("Tautan Kelola");
+    }
+
+    const logs = await listNotifications();
+    const magicLog = logs.find(
+      (n) =>
+        n.ticketId === "REQ-202612-010" && n.triggerStatus === "Tautan Kelola"
+    );
+    expect(magicLog).toBeDefined();
+    expect(magicLog?.manageUrl).toContain(seedTicket!.editToken!);
   });
 });

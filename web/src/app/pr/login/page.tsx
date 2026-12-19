@@ -141,24 +141,27 @@ export default function PrLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-ink">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar variant="portal" />
 
       <main className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6 sm:py-16">
         <div className="w-full max-w-sm space-y-5">
           <section
             aria-labelledby="pr-login-heading"
-            className="rounded-2xl border border-line-subtle bg-white p-6 sm:p-7"
+            className="rounded-2xl border border-line-subtle bg-white p-6 shadow-[0_1px_2px_rgba(17,24,39,0.04)] sm:p-7"
           >
             <header className="space-y-1">
+              <span className="inline-flex items-center rounded-full bg-[#D9F99D] px-2.5 py-0.5 text-[11px] font-medium text-[#1A2E05]">
+                Workspace Internal PR
+              </span>
               <h1
                 id="pr-login-heading"
-                className="text-xl font-semibold tracking-[-0.02em] text-ink"
+                className="pt-1 text-xl font-semibold tracking-[-0.02em] text-ink"
               >
                 Masuk Tim PR
               </h1>
               <p className="text-xs text-ink-muted">
-                Akses internal antrean &amp; triage desain.
+                Kelola antrean, penugasan desainer, dan outbox email.
               </p>
             </header>
 
@@ -175,11 +178,11 @@ export default function PrLoginPage() {
               </div>
             ) : (
               <div className="mt-6 space-y-5">
-                {/* Tab Metode Masuk */}
+                {/* Tab Pill Metode Masuk */}
                 <div
                   role="tablist"
                   aria-label="Metode masuk Tim PR"
-                  className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1"
+                  className="grid grid-cols-2 gap-1 rounded-full border border-line-subtle bg-canvas p-1"
                 >
                   <button
                     type="button"
@@ -188,9 +191,9 @@ export default function PrLoginPage() {
                     aria-selected={activeTab === "accessCode"}
                     aria-controls="panel-access-code"
                     onClick={() => handleTabChange("accessCode")}
-                    className={`inline-flex min-h-[40px] items-center justify-center rounded px-3 text-xs font-medium transition-colors duration-150 ${
+                    className={`inline-flex min-h-[38px] items-center justify-center rounded-full px-3 text-xs font-medium transition-colors duration-150 ${
                       activeTab === "accessCode"
-                        ? "border border-line-subtle bg-white text-ink"
+                        ? "bg-ink text-white"
                         : "text-ink-muted hover:text-ink"
                     }`}
                   >
@@ -203,9 +206,9 @@ export default function PrLoginPage() {
                     aria-selected={activeTab === "email"}
                     aria-controls="panel-email-pr"
                     onClick={() => handleTabChange("email")}
-                    className={`inline-flex min-h-[40px] items-center justify-center rounded px-3 text-xs font-medium transition-colors duration-150 ${
+                    className={`inline-flex min-h-[38px] items-center justify-center rounded-full px-3 text-xs font-medium transition-colors duration-150 ${
                       activeTab === "email"
-                        ? "border border-line-subtle bg-white text-ink"
+                        ? "bg-ink text-white"
                         : "text-ink-muted hover:text-ink"
                     }`}
                   >
@@ -217,7 +220,7 @@ export default function PrLoginPage() {
                 {errorMessage ? (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-lg border border-[#EF4444]/35 bg-[#FEF2F2] px-3 py-2.5 text-xs text-[#991B1B]"
+                    className="flex items-start gap-2 rounded-xl border border-[#EF4444]/35 bg-[#FEF2F2] px-3 py-2.5 text-xs text-[#991B1B]"
                   >
                     <AlertCircle
                       className="mt-0.5 h-3.5 w-3.5 shrink-0"
@@ -232,7 +235,7 @@ export default function PrLoginPage() {
                   <div
                     role="status"
                     aria-live="polite"
-                    className="flex items-center gap-2 rounded-lg border border-[#22C55E]/35 bg-[#F0FDF4] px-3 py-2 text-xs text-[#166534]"
+                    className="flex items-center gap-2 rounded-xl border border-[#84CC16]/35 bg-[#D9F99D]/35 px-3 py-2 text-xs font-medium text-[#1A2E05]"
                   >
                     <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{demoFilledNotice}</span>
@@ -266,7 +269,7 @@ export default function PrLoginPage() {
                           }}
                           disabled={isSubmitting}
                           placeholder="PR-CLUSTER1-2026"
-                          className="min-h-[42px] w-full rounded-lg border border-line-subtle bg-white px-3 pr-10 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-muted transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
+                          className="min-h-[42px] w-full rounded-xl border border-line-subtle bg-white px-3.5 pr-10 font-mono text-sm text-ink placeholder:font-sans placeholder:text-ink-muted transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
                         />
                         <button
                           type="button"
@@ -276,7 +279,7 @@ export default function PrLoginPage() {
                               ? "Sembunyikan kode akses"
                               : "Tampilkan kode akses"
                           }
-                          className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition-colors hover:text-ink"
+                          className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-ink-muted transition-colors hover:text-ink"
                         >
                           {showSecret ? (
                             <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -312,7 +315,7 @@ export default function PrLoginPage() {
                           }}
                           disabled={isSubmitting}
                           placeholder="pr@reqpr.local"
-                          className="min-h-[42px] w-full rounded-lg border border-line-subtle bg-white px-3 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
+                          className="min-h-[42px] w-full rounded-xl border border-line-subtle bg-white px-3.5 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
                         />
                       </div>
 
@@ -336,7 +339,7 @@ export default function PrLoginPage() {
                             }}
                             disabled={isSubmitting}
                             placeholder="Masukkan kata sandi"
-                            className="min-h-[42px] w-full rounded-lg border border-line-subtle bg-white px-3 pr-10 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
+                            className="min-h-[42px] w-full rounded-xl border border-line-subtle bg-white px-3.5 pr-10 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
                           />
                           <button
                             type="button"
@@ -346,7 +349,7 @@ export default function PrLoginPage() {
                                 ? "Sembunyikan kata sandi"
                                 : "Tampilkan kata sandi"
                             }
-                            className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition-colors hover:text-ink"
+                            className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-ink-muted transition-colors hover:text-ink"
                           >
                             {showSecret ? (
                               <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -362,7 +365,7 @@ export default function PrLoginPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSubmitting ? (
                       <>
@@ -378,14 +381,14 @@ export default function PrLoginPage() {
                   </button>
                 </form>
 
-                {/* Aksi Demo & Progressive Disclosure Info Kredensial */}
+                {/* Aksi Demo & Progressive Disclosure Info Kredensial (Tertutup Default) */}
                 <div className="border-t border-line-subtle pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={handleFillDemoCredentials}
                       disabled={isSubmitting}
-                      className="inline-flex min-h-[40px] items-center text-xs font-medium text-accent transition-colors hover:text-accent-hover hover:underline disabled:opacity-50"
+                      className="inline-flex min-h-[36px] items-center rounded-full border border-line-subtle bg-canvas px-3 text-xs font-medium text-ink transition-colors hover:border-line-strong disabled:opacity-50"
                     >
                       Isi Kredensial Demo
                     </button>
@@ -395,9 +398,9 @@ export default function PrLoginPage() {
                       onClick={() => setShowDemoInfo((prev) => !prev)}
                       aria-expanded={showDemoInfo}
                       aria-controls="demo-credentials-info"
-                      className="inline-flex min-h-[40px] items-center gap-1 text-xs text-ink-muted transition-colors hover:text-ink"
+                      className="inline-flex min-h-[36px] items-center gap-1 text-xs text-ink-muted transition-colors hover:text-ink"
                     >
-                      <span>Lihat info akun demo</span>
+                      <span>Info akun</span>
                       <ChevronDown
                         className={`h-3.5 w-3.5 transition-transform duration-150 ${
                           showDemoInfo ? "rotate-180" : ""
@@ -410,7 +413,7 @@ export default function PrLoginPage() {
                   {showDemoInfo ? (
                     <dl
                       id="demo-credentials-info"
-                      className="mt-2 space-y-1.5 border-t border-line-subtle pt-3 text-xs"
+                      className="mt-3 space-y-1.5 rounded-xl border border-line-subtle bg-surface-2 p-3 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <dt className="text-ink-muted">Kode Akses</dt>

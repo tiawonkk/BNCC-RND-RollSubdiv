@@ -1,7 +1,9 @@
+import crypto from "crypto";
 import fs from "fs";
 import fsPromises from "fs/promises";
 import path from "path";
 import { REQUEST_STATUSES } from "@/lib/constants";
+import { buildManageUrl, sendReqPrEmail } from "@/lib/mailer";
 import { readSheetsMasterConfig } from "@/lib/sheets-adapter";
 import { isValidGoogleDriveUrl } from "@/lib/validation";
 import type {
@@ -9,12 +11,42 @@ import type {
   DesignRequest,
   DivisionStat,
   EmailNotificationLog,
+  EmailTriggerStatus,
   MasterDatabase,
   MonthlyStatsResponse,
   PicWorkloadStat,
+  RequesterUpdateInput,
   RequestStatus,
   UpdateRequestInput,
 } from "@/types/reqpr";
+
+const SELF_SERVICE_EDITABLE_STATUSES = new Set<RequestStatus>([
+  "Menunggu ACC",
+  "Perlu Revisi Brief",
+]);
+
+function generateDeterministicSeedToken(ticketId: string): string {
+  return crypto
+    .createHmac("sha256", "reqpr-seed-token")
+    .update(ticketId)
+    .digest("hex")
+    .slice(0, 24);
+}
+
+function ensureRequestEditToken(req: DesignRequest): DesignRequest {
+  if (req.editToken && req.editToken.trim().length > 0) {
+    return req;
+  }
+  return {
+    ...req,
+    editToken: generateDeterministicSeedToken(req.ticketId),
+  };
+}
+
+function stripEditToken(req: DesignRequest): Omit<DesignRequest, "editToken"> {
+  const { editToken: _editToken, ...safe } = req;
+  return safe;
+}
 
 const CACHE_TTL_MS = 10_000;
 const MASTER_FILE_NAME = "reqpr-master.json";
@@ -112,10 +144,13 @@ async function ensureMasterDb(dataDir: string): Promise<MasterDatabase> {
   try {
     const raw = await fsPromises.readFile(masterPath, "utf8");
     const parsed = JSON.parse(raw) as Partial<MasterDatabase>;
+    const normalizedRequests = Array.isArray(parsed.requests)
+      ? parsed.requests.map(ensureRequestEditToken)
+      : [];
     return {
       schemaVersion: parsed.schemaVersion || "1.0.0",
       lastSyncedAt: parsed.lastSyncedAt || new Date().toISOString(),
-      requests: Array.isArray(parsed.requests) ? parsed.requests : [],
+      requests: normalizedRequests,
     };
   } catch (error) {
     const code = (error as NodeJS.ErrnoException | null)?.code;
@@ -126,7 +161,7 @@ async function ensureMasterDb(dataDir: string): Promise<MasterDatabase> {
     const initialDb: MasterDatabase = {
       schemaVersion: seed.schemaVersion,
       lastSyncedAt: seed.lastSyncedAt,
-      requests: seed.requests,
+      requests: seed.requests.map(ensureRequestEditToken),
     };
     await writeJsonFile(masterPath, initialDb);
     return initialDb;
@@ -281,9 +316,72 @@ export async function getRequestById(
   return found ? { ...found } : null;
 }
 
-export async function createRequest(
+async function sendAndLogEmail(params: {
+  dataDir: string;
+  now: Date;
+  nowIso: string;
+  request: DesignRequest;
+  triggerStatus: EmailTriggerStatus;
+  subject: string;
+  bodyPreview: string;
+  manageUrl?: string;
+  gdriveResultUrl?: string;
+  prNotes?: string;
+}): Promise<EmailNotificationLog> {
+  const sendResult = await sendReqPrEmail({
+    to: params.request.requesterEmail,
+    recipientName: params.request.requesterName,
+    ticketId: params.request.ticketId,
+    division: params.request.division,
+    title: params.request.title,
+    triggerStatus: params.triggerStatus,
+    subject: params.subject,
+    bodyText: params.bodyPreview,
+    manageUrl: params.manageUrl,
+    gdriveResultUrl: params.gdriveResultUrl,
+    prNotes: params.prNotes,
+  });
+
+  const outbox = await ensureOutboxDb(params.dataDir);
+  const mailId = generateMonthlySequentialId(
+    "MAIL",
+    outbox.notifications.map((item) => item.id),
+    params.now
+  );
+
+  const notification: EmailNotificationLog = {
+    id: mailId,
+    ticketId: params.request.ticketId,
+    recipientName: params.request.requesterName,
+    recipientEmail: params.request.requesterEmail,
+    division: params.request.division,
+    title: params.request.title,
+    triggerStatus: params.triggerStatus,
+    subject: params.subject,
+    bodyPreview: params.bodyPreview,
+    ...(params.manageUrl ? { manageUrl: params.manageUrl } : {}),
+    sentAt: params.nowIso,
+    deliveryMode: sendResult.deliveryMode,
+  };
+
+  const nextOutbox: OutboxDatabase = {
+    schemaVersion: outbox.schemaVersion,
+    lastUpdatedAt: params.nowIso,
+    notifications: [...outbox.notifications, notification],
+  };
+
+  await writeJsonFile(path.join(params.dataDir, OUTBOX_FILE_NAME), nextOutbox);
+  return notification;
+}
+
+export async function createRequestWithEmail(
   input: CreateRequestInput
-): Promise<DesignRequest> {
+): Promise<{
+  request: DesignRequest;
+  notification: EmailNotificationLog;
+  manageUrl: string;
+  emailDeliveryMode: EmailNotificationLog["deliveryMode"];
+}> {
   return enqueueWrite(async () => {
     const dataDir = resolveDataDir();
     const db = await ensureMasterDb(dataDir);
@@ -295,9 +393,11 @@ export async function createRequest(
       db.requests.map((item) => item.ticketId),
       now
     );
+    const editToken = crypto.randomBytes(12).toString("hex");
 
     const newRequest: DesignRequest = {
       ticketId,
+      editToken,
       submittedAt: nowIso,
       division: input.division.trim(),
       requesterName: input.requesterName.trim(),
@@ -328,8 +428,32 @@ export async function createRequest(
     await writeJsonFile(path.join(dataDir, MASTER_FILE_NAME), nextDb);
     resetStoreCache();
 
-    return { ...newRequest };
+    const manageUrl = buildManageUrl(ticketId, editToken);
+    const notification = await sendAndLogEmail({
+      dataDir,
+      now,
+      nowIso,
+      request: newRequest,
+      triggerStatus: "Request Masuk",
+      subject: `[ReqPR - WEB] Konfirmasi Request Masuk: ${ticketId}`,
+      bodyPreview: `Halo ${newRequest.requesterName}, permintaan desain '${newRequest.title}' (${ticketId}) telah diterima di antrean ReqPR - WEB. Simpan tautan rahasia berikut untuk mengedit atau membatalkan brief sebelum di-ACC: ${manageUrl}`,
+      manageUrl,
+    });
+
+    return {
+      request: { ...newRequest },
+      notification,
+      manageUrl,
+      emailDeliveryMode: notification.deliveryMode,
+    };
   });
+}
+
+export async function createRequest(
+  input: CreateRequestInput
+): Promise<DesignRequest> {
+  const { request } = await createRequestWithEmail(input);
+  return request;
 }
 
 export async function updateRequest(
@@ -351,7 +475,7 @@ export async function updateRequest(
       return null;
     }
 
-    const existing = db.requests[targetIndex];
+    const existing = ensureRequestEditToken(db.requests[targetIndex]);
     const previousStatus = existing.status;
     const now = new Date();
     const nowIso = now.toISOString();
@@ -405,54 +529,329 @@ export async function updateRequest(
     resetStoreCache();
 
     let notification: EmailNotificationLog | null = null;
-    if (
-      nextStatus !== previousStatus &&
-      (nextStatus === "Diterima (ACC)" || nextStatus === "Selesai")
-    ) {
-      const outbox = await ensureOutboxDb(dataDir);
-      const mailId = generateMonthlySequentialId(
-        "MAIL",
-        outbox.notifications.map((item) => item.id),
-        now
-      );
-
-      const subject =
-        nextStatus === "Selesai"
-          ? `[ReqPR - WEB] Desain Selesai: ${updated.ticketId}`
-          : `[ReqPR - WEB] Request Diterima (ACC): ${updated.ticketId}`;
-
-      const bodyPreview =
-        nextStatus === "Selesai"
-          ? `Halo ${updated.requesterName}, permintaan desain '${updated.title}' telah Selesai. Unduh file final di Google Drive: ${updated.gdriveResultUrl}`
-          : `Halo ${updated.requesterName}, permintaan desain '${updated.title}' telah Diterima (ACC) oleh tim PR dan masuk antrean produksi.${
-              updated.picDesigner ? ` PIC Desainer: ${updated.picDesigner}.` : ""
-            }`;
-
-      notification = {
-        id: mailId,
-        ticketId: updated.ticketId,
-        recipientName: updated.requesterName,
-        recipientEmail: updated.requesterEmail,
-        division: updated.division,
-        title: updated.title,
-        triggerStatus: nextStatus,
-        subject,
-        bodyPreview,
-        sentAt: nowIso,
-        deliveryMode: "DUMMY_LOG",
-      };
-
-      const nextOutbox: OutboxDatabase = {
-        schemaVersion: outbox.schemaVersion,
-        lastUpdatedAt: nowIso,
-        notifications: [...outbox.notifications, notification],
-      };
-
-      await writeJsonFile(path.join(dataDir, OUTBOX_FILE_NAME), nextOutbox);
+    if (nextStatus !== previousStatus) {
+      if (nextStatus === "Diterima (ACC)") {
+        notification = await sendAndLogEmail({
+          dataDir,
+          now,
+          nowIso,
+          request: updated,
+          triggerStatus: "Diterima (ACC)",
+          subject: `[ReqPR - WEB] Request Diterima (ACC): ${updated.ticketId}`,
+          bodyPreview: `Halo ${updated.requesterName}, permintaan desain '${updated.title}' telah Diterima (ACC) oleh tim PR dan masuk antrean produksi.${
+            updated.picDesigner ? ` PIC Desainer: ${updated.picDesigner}.` : ""
+          }`,
+          prNotes: updated.prNotes || undefined,
+        });
+      } else if (nextStatus === "Perlu Revisi Brief") {
+        const manageUrl = buildManageUrl(updated.ticketId, updated.editToken!);
+        notification = await sendAndLogEmail({
+          dataDir,
+          now,
+          nowIso,
+          request: updated,
+          triggerStatus: "Perlu Revisi Brief",
+          subject: `[ReqPR - WEB] Perlu Revisi Brief: ${updated.ticketId}`,
+          bodyPreview: `Halo ${updated.requesterName}, permintaan desain '${updated.title}' memerlukan revisi brief. Catatan PR: ${updated.prNotes}. Silakan perbaiki brief melalui tautan berikut: ${manageUrl}`,
+          manageUrl,
+          prNotes: updated.prNotes,
+        });
+      } else if (nextStatus === "Selesai") {
+        notification = await sendAndLogEmail({
+          dataDir,
+          now,
+          nowIso,
+          request: updated,
+          triggerStatus: "Selesai",
+          subject: `[ReqPR - WEB] Desain Selesai: ${updated.ticketId}`,
+          bodyPreview: `Halo ${updated.requesterName}, permintaan desain '${updated.title}' telah Selesai. Unduh file final di Google Drive: ${updated.gdriveResultUrl}`,
+          gdriveResultUrl: updated.gdriveResultUrl,
+          prNotes: updated.prNotes || undefined,
+        });
+      }
     }
 
     return {
       request: { ...updated },
+      notification,
+    };
+  });
+}
+
+export function verifyEditToken(
+  request: DesignRequest,
+  token: string | null | undefined
+): boolean {
+  if (!token || typeof token !== "string") {
+    return false;
+  }
+  const normalizedToken = token.trim();
+  const expectedToken = ensureRequestEditToken(request).editToken;
+  if (!normalizedToken || !expectedToken) {
+    return false;
+  }
+  const providedBuf = Buffer.from(normalizedToken, "utf8");
+  const expectedBuf = Buffer.from(expectedToken, "utf8");
+  if (providedBuf.length !== expectedBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+}
+
+export async function getRequestForOwner(
+  ticketId: string,
+  token: string
+): Promise<
+  | { ok: true; request: Omit<DesignRequest, "editToken"> }
+  | { ok: false; code: 404 | 403; error: string }
+> {
+  const existing = await getRequestById(ticketId);
+  if (!existing) {
+    return {
+      ok: false,
+      code: 404,
+      error: `Tiket '${ticketId}' tidak ditemukan.`,
+    };
+  }
+  if (!verifyEditToken(existing, token)) {
+    return {
+      ok: false,
+      code: 403,
+      error:
+        "Token kelola mandiri tidak valid. Hanya pemohon dengan tautan rahasia yang dapat mengakses tiket ini.",
+    };
+  }
+  return {
+    ok: true,
+    request: stripEditToken(existing),
+  };
+}
+
+export async function updateRequestByRequester(
+  ticketId: string,
+  token: string,
+  input: RequesterUpdateInput
+): Promise<
+  | {
+      ok: true;
+      request: Omit<DesignRequest, "editToken">;
+      resubmittedFromRevision: boolean;
+    }
+  | { ok: false; code: 404 | 403 | 409; error: string }
+> {
+  return enqueueWrite(async () => {
+    const normalized = ticketId.trim().toLowerCase();
+    const dataDir = resolveDataDir();
+    const db = await ensureMasterDb(dataDir);
+
+    const targetIndex = db.requests.findIndex(
+      (item) => item.ticketId.trim().toLowerCase() === normalized
+    );
+    if (targetIndex === -1) {
+      return {
+        ok: false,
+        code: 404,
+        error: `Tiket '${ticketId}' tidak ditemukan.`,
+      };
+    }
+
+    const existing = ensureRequestEditToken(db.requests[targetIndex]);
+    if (!verifyEditToken(existing, token)) {
+      return {
+        ok: false,
+        code: 403,
+        error:
+          "Token kelola mandiri tidak valid. Anda tidak memiliki izin untuk mengedit tiket ini.",
+      };
+    }
+
+    if (!SELF_SERVICE_EDITABLE_STATUSES.has(existing.status)) {
+      return {
+        ok: false,
+        code: 409,
+        error: `Tiket dengan status '${existing.status}' tidak dapat diubah lagi oleh pemohon karena sudah masuk tahap produksi PR.`,
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const resubmittedFromRevision = existing.status === "Perlu Revisi Brief";
+    const nextStatus: RequestStatus = resubmittedFromRevision
+      ? "Menunggu ACC"
+      : existing.status;
+
+    const updated: DesignRequest = {
+      ...existing,
+      division:
+        input.division !== undefined ? input.division.trim() : existing.division,
+      requesterName:
+        input.requesterName !== undefined
+          ? input.requesterName.trim()
+          : existing.requesterName,
+      requesterContact:
+        input.requesterContact !== undefined
+          ? input.requesterContact.trim()
+          : existing.requesterContact,
+      title: input.title !== undefined ? input.title.trim() : existing.title,
+      mediaFormat:
+        input.mediaFormat !== undefined ? input.mediaFormat : existing.mediaFormat,
+      dimensionsNote:
+        input.dimensionsNote !== undefined
+          ? input.dimensionsNote.trim()
+          : existing.dimensionsNote,
+      copywriting:
+        input.copywriting !== undefined
+          ? input.copywriting.trim()
+          : existing.copywriting,
+      assetDriveUrl:
+        input.assetDriveUrl !== undefined
+          ? input.assetDriveUrl.trim()
+          : existing.assetDriveUrl,
+      deadlineAt:
+        input.deadlineAt !== undefined
+          ? input.deadlineAt.trim()
+          : existing.deadlineAt,
+      status: nextStatus,
+      updatedAt: nowIso,
+    };
+
+    const updatedRequests = [...db.requests];
+    updatedRequests[targetIndex] = updated;
+
+    const nextDb: MasterDatabase = {
+      schemaVersion: db.schemaVersion,
+      lastSyncedAt: nowIso,
+      requests: updatedRequests,
+    };
+
+    await writeJsonFile(path.join(dataDir, MASTER_FILE_NAME), nextDb);
+    resetStoreCache();
+
+    return {
+      ok: true,
+      request: stripEditToken(updated),
+      resubmittedFromRevision,
+    };
+  });
+}
+
+export async function deleteRequestByRequester(
+  ticketId: string,
+  token: string
+): Promise<
+  | { ok: true; ticketId: string }
+  | { ok: false; code: 404 | 403 | 409; error: string }
+> {
+  return enqueueWrite(async () => {
+    const normalized = ticketId.trim().toLowerCase();
+    const dataDir = resolveDataDir();
+    const db = await ensureMasterDb(dataDir);
+
+    const targetIndex = db.requests.findIndex(
+      (item) => item.ticketId.trim().toLowerCase() === normalized
+    );
+    if (targetIndex === -1) {
+      return {
+        ok: false,
+        code: 404,
+        error: `Tiket '${ticketId}' tidak ditemukan.`,
+      };
+    }
+
+    const existing = ensureRequestEditToken(db.requests[targetIndex]);
+    if (!verifyEditToken(existing, token)) {
+      return {
+        ok: false,
+        code: 403,
+        error:
+          "Token kelola mandiri tidak valid. Anda tidak memiliki izin untuk menghapus tiket ini.",
+      };
+    }
+
+    if (!SELF_SERVICE_EDITABLE_STATUSES.has(existing.status)) {
+      return {
+        ok: false,
+        code: 409,
+        error: `Tiket dengan status '${existing.status}' tidak dapat dihapus atau dibatalkan lagi oleh pemohon.`,
+      };
+    }
+
+    const nowIso = new Date().toISOString();
+    const remainingRequests = db.requests.filter((_, idx) => idx !== targetIndex);
+
+    const nextDb: MasterDatabase = {
+      schemaVersion: db.schemaVersion,
+      lastSyncedAt: nowIso,
+      requests: remainingRequests,
+    };
+
+    await writeJsonFile(path.join(dataDir, MASTER_FILE_NAME), nextDb);
+    resetStoreCache();
+
+    return {
+      ok: true,
+      ticketId: existing.ticketId,
+    };
+  });
+}
+
+export async function requestMagicLink(
+  ticketId: string,
+  email: string
+): Promise<
+  | {
+      ok: true;
+      deliveryMode: "SMTP_SENT" | "DUMMY_LOG" | "SMTP_FAILED_FALLBACK";
+      manageUrl: string;
+      notification: EmailNotificationLog;
+    }
+  | { ok: false; code: 404 | 403; error: string }
+> {
+  return enqueueWrite(async () => {
+    const normalizedId = ticketId.trim().toLowerCase();
+    const dataDir = resolveDataDir();
+    const db = await ensureMasterDb(dataDir);
+
+    const existing = db.requests.find(
+      (item) => item.ticketId.trim().toLowerCase() === normalizedId
+    );
+    if (!existing) {
+      return {
+        ok: false,
+        code: 404,
+        error: `Tiket '${ticketId}' tidak ditemukan.`,
+      };
+    }
+
+    const enriched = ensureRequestEditToken(existing);
+    if (
+      email.trim().toLowerCase() !== enriched.requesterEmail.trim().toLowerCase()
+    ) {
+      return {
+        ok: false,
+        code: 403,
+        error: "Email tidak cocok dengan data pemohon tiket ini.",
+      };
+    }
+
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const manageUrl = buildManageUrl(enriched.ticketId, enriched.editToken!);
+
+    const notification = await sendAndLogEmail({
+      dataDir,
+      now,
+      nowIso,
+      request: enriched,
+      triggerStatus: "Tautan Kelola",
+      subject: `[ReqPR - WEB] Tautan Kelola Mandiri: ${enriched.ticketId}`,
+      bodyPreview: `Halo ${enriched.requesterName}, berikut tautan rahasia untuk mengelola atau membatalkan brief '${enriched.title}' (${enriched.ticketId}): ${manageUrl}`,
+      manageUrl,
+    });
+
+    return {
+      ok: true,
+      deliveryMode: notification.deliveryMode,
+      manageUrl,
       notification,
     };
   });

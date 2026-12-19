@@ -13,8 +13,29 @@ export type MediaFormat =
   | "Pengumuman Resmi (PDF / 4:5)"
   | "Paket Publikasi Lengkap";
 
+export type EmailTriggerStatus =
+  | "Request Masuk"
+  | "Diterima (ACC)"
+  | "Perlu Revisi Brief"
+  | "Selesai"
+  | "Tautan Kelola";
+
+export interface PRTeamMember {
+  id: string;
+  name: string;
+  role: string;
+  specialization: string;
+  jobdesk: string[];
+  capacityTarget: number;
+}
+
 export interface DesignRequest {
   ticketId: string;
+  /**
+   * Token rahasia kriptografis untuk CRUD mandiri pemohon tanpa login.
+   * Dikirim hanya ke email pemohon dan WAJIB disensor dari endpoint publik F7.
+   */
+  editToken?: string;
   submittedAt: string;
   division: string;
   requesterName: string;
@@ -38,11 +59,11 @@ export interface DesignRequest {
 
 /**
  * Representasi publik untuk F7 (Cek Status Antrean Tanpa Login).
- * Kontak pribadi pemohon (nomor WhatsApp & email) WAJIB dihapus.
+ * Kontak pribadi (WA, email) & editToken WAJIB dihapus.
  */
 export type PublicDesignRequest = Omit<
   DesignRequest,
-  "requesterContact" | "requesterEmail"
+  "requesterContact" | "requesterEmail" | "editToken"
 >;
 
 export interface CreateRequestInput {
@@ -56,6 +77,18 @@ export interface CreateRequestInput {
   copywriting: string;
   assetDriveUrl?: string;
   deadlineAt: string;
+}
+
+export interface RequesterUpdateInput {
+  division?: string;
+  requesterName?: string;
+  requesterContact?: string;
+  title?: string;
+  mediaFormat?: MediaFormat;
+  dimensionsNote?: string;
+  copywriting?: string;
+  assetDriveUrl?: string;
+  deadlineAt?: string;
 }
 
 export interface UpdateRequestInput {
@@ -72,11 +105,12 @@ export interface EmailNotificationLog {
   recipientEmail: string;
   division: string;
   title: string;
-  triggerStatus: "Diterima (ACC)" | "Selesai";
+  triggerStatus: EmailTriggerStatus;
   subject: string;
   bodyPreview: string;
+  manageUrl?: string;
   sentAt: string;
-  deliveryMode: "DUMMY_LOG" | "SMTP_READY";
+  deliveryMode: "DUMMY_LOG" | "SMTP_SENT" | "SMTP_FAILED_FALLBACK";
 }
 
 export interface DivisionStat {
