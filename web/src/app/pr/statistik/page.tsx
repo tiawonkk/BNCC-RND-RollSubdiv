@@ -3,14 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, FileSpreadsheet, RefreshCw } from "lucide-react";
 import {
-  ArrowLeft,
-  Database,
-  FileSpreadsheet,
-  RefreshCw,
-} from "lucide-react";
-import {
-  CardSkeleton,
   EmptyState,
   ErrorState,
   Footer,
@@ -87,7 +81,7 @@ export default function PrStatistikPage() {
             error?: string;
           };
           setErrorMessage(
-            errBody.error || "Gagal memuat ringkasan statistik bulanan PR."
+            errBody.error || "Gagal memuat ringkasan statistik PR."
           );
           return;
         }
@@ -163,14 +157,22 @@ export default function PrStatistikPage() {
 
   if (isCheckingAuth) {
     return (
-      <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <div className="flex min-h-screen flex-col bg-white text-ink">
         <Navbar variant="pr" />
-        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-          <div className="h-16 w-2/3 animate-pulse rounded-xl bg-surface-2" />
-          <CardSkeleton rows={4} />
-          <div className="rounded-xl border border-line-subtle bg-surface-1 p-5">
-            <TableSkeleton rows={5} />
+        <main className="mx-auto w-full max-w-5xl flex-1 space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+          <div className="space-y-2">
+            <div className="h-7 w-40 animate-pulse rounded bg-neutral-100" />
+            <div className="h-4 w-56 animate-pulse rounded bg-neutral-100" />
           </div>
+          <div className="grid grid-cols-2 gap-6 border-y border-line-subtle py-6 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="space-y-2">
+                <div className="h-3 w-24 animate-pulse rounded bg-neutral-100" />
+                <div className="h-8 w-20 animate-pulse rounded bg-neutral-100" />
+              </div>
+            ))}
+          </div>
+          <TableSkeleton rows={5} />
         </main>
         <Footer />
       </div>
@@ -178,127 +180,111 @@ export default function PrStatistikPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="flex min-h-screen flex-col bg-white text-ink">
       <Navbar
         variant="pr"
         prUserName={user?.name}
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        {/* Header Operasional Statistik */}
-        <header className="flex flex-col gap-4 rounded-xl border border-line-subtle bg-surface-1 p-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href="/pr"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-surface-2/70 px-3 text-xs font-semibold text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Kembali ke Antrean PR</span>
-              </Link>
+      <main className="mx-auto w-full max-w-5xl flex-1 space-y-10 px-4 py-8 sm:px-6 sm:py-10">
+        {/* Header Ringkas tanpa Kotak */}
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <Link
+              href="/pr"
+              className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink sm:min-h-[32px]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Antrean PR</span>
+            </Link>
 
-              {stats && (
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold ${
-                    modeBadge.isDummy
-                      ? "border-[#F59E0B]/40 bg-[#FEF3C7] text-[#92400E]"
-                      : "border-[#22C55E]/40 bg-[#DCFCE7] text-[#166534]"
-                  }`}
-                >
-                  <Database className="h-3 w-3" aria-hidden="true" />
-                  <span>{modeBadge.label}</span>
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink sm:text-[26px]">
-              Statistik Bulanan PR &amp; Log Notifikasi Email
+            <h1 className="mt-1 text-2xl font-semibold tracking-[-0.025em] text-ink">
+              Statistik PR
             </h1>
 
-            <p className="text-xs text-ink-muted tabular-nums">
-              Rekap otomatis KPI (F10) &amp; audit Outbox Email (F9)
-              {stats?.generatedAt && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums">
+              <span>
+                {stats?.generatedAt
+                  ? `Diperbarui ${formatDateTimeId(stats.generatedAt)}`
+                  : "Rekap KPI & Outbox Email"}
+              </span>
+              {stats ? (
                 <>
-                  {" "}
-                  · Diperbarui:{" "}
-                  <strong className="font-semibold text-ink-secondary">
-                    {formatDateTimeId(stats.generatedAt)}
-                  </strong>
+                  <span aria-hidden="true">·</span>
+                  <span>{modeBadge.label}</span>
                 </>
-              )}
+              ) : null}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => loadAnalytics({ refresh: true })}
               disabled={isRefreshing || isLoading}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3.5 text-sm font-semibold text-ink-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+                className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
-              <span>{isRefreshing ? "Memuat Ulang..." : "Muat Ulang"}</span>
+              <span>{isRefreshing ? "Memuat..." : "Refresh"}</span>
             </button>
 
             <a
               href="/api/export/xlsx"
               download
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface-2"
             >
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              <span>Unduh XLSX Master (.xlsx)</span>
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Unduh XLSX</span>
             </a>
           </div>
         </header>
 
-        {/* Konten Utama dengan State Loading / Error / Empty / Ready */}
+        {/* Konten Utama */}
         {isLoading ? (
-          <div className="space-y-6">
-            <CardSkeleton rows={4} />
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-              <div className="h-64 animate-pulse rounded-xl border border-line-subtle bg-surface-1" />
-              <div className="h-64 animate-pulse rounded-xl border border-line-subtle bg-surface-1" />
+          <div className="space-y-8">
+            <div className="grid grid-cols-2 gap-6 border-y border-line-subtle py-6 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <div key={idx} className="space-y-2.5">
+                  <div className="h-3 w-24 animate-pulse rounded bg-neutral-100" />
+                  <div className="h-8 w-20 animate-pulse rounded bg-neutral-100" />
+                  <div className="h-3 w-28 animate-pulse rounded bg-neutral-100" />
+                </div>
+              ))}
             </div>
-            <div className="rounded-xl border border-line-subtle bg-surface-1 p-5">
-              <TableSkeleton rows={5} />
-            </div>
+            <TableSkeleton rows={5} />
           </div>
         ) : errorMessage ? (
-          <div className="rounded-xl border border-line-subtle bg-surface-1 p-6">
-            <ErrorState
-              title="Gagal Memuat Statistik & Log Email"
-              message={errorMessage}
-              onRetry={() => loadAnalytics({ refresh: true })}
-            />
-          </div>
+          <ErrorState
+            title="Gagal memuat statistik & log email"
+            message={errorMessage}
+            onRetry={() => loadAnalytics({ refresh: true })}
+          />
         ) : !stats || stats.totalRequests === 0 ? (
-          <div className="space-y-6">
-            <div className="rounded-xl border border-line-subtle bg-surface-1 p-6">
-              <EmptyState
-                title="Belum Ada Data Statistik"
-                description="Statistik bulanan KPI dan distribusi beban kerja desainer akan otomatis terhitung setelah terdapat permintaan desain masuk."
-                actionLabel="Buka Antrean PR"
-                actionHref="/pr"
-              />
-            </div>
+          <div className="space-y-8">
+            <EmptyState
+              title="Belum ada data statistik"
+              description="KPI dan beban kerja PIC akan terhitung otomatis setelah permintaan masuk."
+              actionLabel="Buka Antrean PR"
+              actionHref="/pr"
+            />
             <EmailOutboxPanel notifications={notifications} />
           </div>
         ) : (
-          <div className="space-y-6">
-            {/* 4 Kartu KPI Utama (F10 & PRD Bagian 5) */}
+          <div className="space-y-10">
+            {/* 4 Angka KPI Tipografi Bersih (F10) */}
             <StatsKpiGrid
               kpi={stats.kpi}
               totalRequests={stats.totalRequests}
             />
 
-            {/* Visualisasi Grafik Batang Pure Tailwind/CSS */}
+            {/* Strip Distribusi + 2 Grafik Batang Horizontal */}
             <StatsBarCharts stats={stats} />
 
-            {/* Panel Outbox Notifikasi Email Otomatis (F9) */}
+            {/* Outbox Email F9 Ringkas & Collapsible */}
             <EmailOutboxPanel notifications={notifications} />
           </div>
         )}

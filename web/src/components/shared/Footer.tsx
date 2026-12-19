@@ -1,42 +1,36 @@
 import Link from "next/link";
 
-const FOOTER_LINKS = [
-  { label: "Panduan Brief", href: "/panduan" },
-  { label: "Cek Status", href: "/status" },
-  { label: "Dashboard PR", href: "/pr" },
-] as const;
-
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-line-subtle bg-surface-1">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-          <span className="text-sm font-semibold tracking-[-0.01em] text-ink">
-            ReqPR - WEB • Cluster 1
-          </span>
-          <span
-            aria-hidden="true"
-            className="hidden h-3.5 w-px bg-line-strong sm:inline-block"
-          />
-          <span className="inline-flex w-fit items-center rounded-md border border-line-subtle bg-surface-2 px-2.5 py-1 font-mono text-xs font-medium text-ink-secondary">
-            Mode Data Dummy Lokal
-          </span>
+    <footer className="mt-auto border-t border-line-subtle bg-white">
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex items-center gap-2.5">
+          <span className="font-medium text-ink-secondary">ReqPR - WEB</span>
+          <span aria-hidden="true">·</span>
+          <span>Cluster 1</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono text-[11px]">Mode Dummy</span>
         </div>
-
-        <nav
-          aria-label="Tautan cepat footer"
-          className="flex flex-wrap items-center gap-x-2 gap-y-1"
-        >
-          {FOOTER_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="inline-flex min-h-[40px] items-center rounded-lg px-2.5 text-sm font-medium text-ink-secondary transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-surface-2 hover:text-accent"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link
+            href="/panduan"
+            className="inline-flex min-h-[40px] items-center hover:text-ink sm:min-h-0"
+          >
+            Panduan
+          </Link>
+          <Link
+            href="/status"
+            className="inline-flex min-h-[40px] items-center hover:text-ink sm:min-h-0"
+          >
+            Cek Status
+          </Link>
+          <Link
+            href="/pr"
+            className="inline-flex min-h-[40px] items-center hover:text-ink sm:min-h-0"
+          >
+            Dashboard PR
+          </Link>
+        </div>
       </div>
     </footer>
   );

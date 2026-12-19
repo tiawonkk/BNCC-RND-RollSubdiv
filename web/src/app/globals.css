@@ -3,36 +3,36 @@
 @tailwind utilities;
 
 :root {
-  /* FigCraft Editorial Studio Surface Hierarchy (Zero Purple Slop) */
-  --bg-canvas: #f8f7f4;
+  /* Minimalist Pure White Surface Hierarchy */
+  --bg-canvas: #ffffff;
   --bg-surface-1: #ffffff;
-  --bg-surface-2: #f1efea;
+  --bg-surface-2: #fafafa;
 
-  /* Tinted Neutral Typography (WCAG 2.2 AA >= 4.5:1) */
-  --text-primary: #18181b;
+  /* Crisp Neutral Typography (WCAG 2.2 AA >= 4.5:1) */
+  --text-primary: #111827;
   --text-secondary: #3f3f46;
   --text-muted: #52525b;
 
-  /* Hairline Borders */
-  --border-subtle: #e4e1d9;
-  --border-strong: #c8c3b8;
+  /* Ultra-Light Hairline Borders */
+  --border-subtle: #ebedf0;
+  --border-strong: #d4d7dd;
 
-  /* Restrained Institutional Cobalt Accent */
+  /* Restrained Accent (Cobalt for links/focus; Ink for quiet primary CTAs) */
   --accent-primary: #1d4ed8;
   --accent-hover: #1e40af;
-  --accent-soft: #eff6ff;
+  --accent-soft: #f0f6ff;
 }
 
 @layer base {
   html {
-    background-color: var(--bg-canvas);
+    background-color: #ffffff;
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: var(--bg-canvas);
+    background-color: #ffffff;
     color: var(--text-primary);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }

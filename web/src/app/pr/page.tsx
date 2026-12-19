@@ -5,19 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
-  BellRing,
   CheckCircle2,
-  Database,
   FileSpreadsheet,
   RefreshCw,
   X,
 } from "lucide-react";
-import {
-  CardSkeleton,
-  Footer,
-  Navbar,
-  TableSkeleton,
-} from "@/components/shared";
+import { Footer, Navbar, TableSkeleton } from "@/components/shared";
 import { formatDateTimeId } from "@/lib/format";
 import type {
   DesignRequest,
@@ -133,7 +126,7 @@ export default function PrDashboardPage() {
         setIsCached(Boolean(payload.cached));
       } catch {
         setQueueError(
-          "Gagal menghubungi API antrean PR. Periksa koneksi lalu klik coba lagi."
+          "Gagal menghubungi API antrean PR. Periksa koneksi lalu coba lagi."
         );
       } finally {
         setIsLoadingQueue(false);
@@ -283,14 +276,15 @@ export default function PrDashboardPage() {
 
   if (isCheckingAuth) {
     return (
-      <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <div className="flex min-h-screen flex-col bg-white text-ink">
         <Navbar variant="pr" />
-        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-          <div className="h-16 w-2/3 animate-pulse rounded-xl bg-surface-2" />
-          <CardSkeleton rows={5} />
-          <div className="rounded-xl border border-line-subtle bg-surface-1 p-5">
-            <TableSkeleton rows={6} />
+        <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+          <div className="space-y-2">
+            <div className="h-7 w-40 animate-pulse rounded bg-neutral-100" />
+            <div className="h-4 w-56 animate-pulse rounded bg-neutral-100" />
           </div>
+          <div className="h-10 w-full animate-pulse rounded bg-neutral-100" />
+          <TableSkeleton rows={6} />
         </main>
         <Footer />
       </div>
@@ -298,144 +292,132 @@ export default function PrDashboardPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="flex min-h-screen flex-col bg-white text-ink">
       <Navbar
         variant="pr"
         prUserName={user?.name}
         onLogout={handleLogout}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        {/* Header Operasional */}
-        <header className="flex flex-col gap-4 rounded-xl border border-line-subtle bg-surface-1 p-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-accent">
-                Operasional Internal Tim PR
-              </span>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                  modeBadge.isDummy
-                    ? "border-[#F59E0B]/40 bg-[#FEF3C7] text-[#92400E]"
-                    : "border-[#22C55E]/40 bg-[#DCFCE7] text-[#166534]"
-                }`}
-              >
-                <Database className="h-3 w-3" aria-hidden="true" />
-                <span>{modeBadge.label}</span>
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink sm:text-[26px]">
-              Dashboard Antrean PR Terpusat
+      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+        {/* Header Ringkas tanpa Kotak */}
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-ink">
+              Antrean PR
             </h1>
-
-            <p className="text-xs text-ink-muted tabular-nums">
-              Terakhir sinkron:{" "}
-              <strong className="font-semibold text-ink-secondary">
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted tabular-nums">
+              <span>
+                Sinkron{" "}
                 {lastSyncedAt ? formatDateTimeId(lastSyncedAt) : "Memuat..."}
-              </strong>
-              {isCached && (
-                <span className="ml-2 rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-ink-muted">
-                  Cache Aktif
-                </span>
-              )}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{modeBadge.label}</span>
+              {isCached ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Cache</span>
+                </>
+              ) : null}
             </p>
           </div>
 
-          {/* Aksi Operasional */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          {/* 3 Tombol Aksi Ringan */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => fetchRequests({ refresh: true })}
               disabled={isRefreshing || isLoadingQueue}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3.5 text-sm font-semibold text-ink-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+                className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
-              <span>{isRefreshing ? "Menyinkronkan..." : "Muat Ulang"}</span>
+              <span>{isRefreshing ? "Sinkron..." : "Refresh"}</span>
             </button>
 
             <a
               href="/api/export/xlsx"
               download
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-line-strong bg-surface-1 px-3.5 text-sm font-semibold text-ink-secondary transition-colors duration-150 hover:border-[#15803D]/50 hover:bg-[#DCFCE7]/50 hover:text-[#166534]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink"
             >
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              <span>Unduh XLSX Master (.xlsx)</span>
+              <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Unduh XLSX</span>
             </a>
 
             <Link
               href="/pr/statistik"
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:translate-y-[0.5px]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface-2"
             >
-              <BarChart3 className="h-4 w-4" aria-hidden="true" />
-              <span>Statistik &amp; Email Log</span>
+              <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Statistik</span>
             </Link>
           </div>
         </header>
 
-        {/* Banner Konfirmasi Setelah Update Tiket (+ Info Notifikasi Email F9) */}
-        {saveToast && (
+        {/* Banner Notifikasi Sukses + Info Email F9 */}
+        {saveToast ? (
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-col gap-3 rounded-xl border border-[#22C55E]/45 bg-[#DCFCE7]/85 p-4 text-[#166534] sm:flex-row sm:items-start sm:justify-between"
+            className="flex items-start justify-between gap-3 rounded-lg border border-[#22C55E]/35 bg-[#F0FDF4] px-4 py-3 text-xs text-[#166534]"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-2.5">
               <CheckCircle2
-                className="mt-0.5 h-5 w-5 shrink-0 text-[#15803D]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]"
                 aria-hidden="true"
               />
-              <div className="space-y-1 text-sm">
-                <p className="font-semibold">
-                  Tiket{" "}
-                  <span className="font-mono tabular-nums">
+              <div className="space-y-1">
+                <p>
+                  <span className="font-mono font-semibold tabular-nums">
                     {saveToast.ticketId}
                   </span>{" "}
-                  ({saveToast.title}) diperbarui ke status{" "}
-                  <span className="underline decoration-[#15803D]/50 underline-offset-2">
-                    {saveToast.status}
-                  </span>
-                  .
+                  diperbarui ke{" "}
+                  <strong className="font-semibold">{saveToast.status}</strong>.
                 </p>
-
-                {saveToast.notification && (
-                  <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#14532D]">
-                    <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      Notifikasi Email Otomatis (F9) terkirim ke log untuk{" "}
-                      <span className="font-mono">
-                        {saveToast.notification.recipientEmail}
-                      </span>{" "}
-                      ({saveToast.notification.id}).
-                    </span>
+                {saveToast.notification ? (
+                  <p className="text-[#14532D]">
+                    Email F9 tercatat untuk{" "}
+                    <span className="font-mono">
+                      {saveToast.notification.recipientEmail}
+                    </span>{" "}
+                    ({saveToast.notification.id}).{" "}
                     <Link
                       href="/pr/statistik#email-outbox"
-                      className="font-semibold underline underline-offset-2 hover:text-ink"
+                      className="font-medium underline underline-offset-2 hover:text-ink"
                     >
                       Lihat Log Email
                     </Link>
                   </p>
-                )}
+                ) : null}
               </div>
             </div>
 
             <button
               type="button"
               onClick={() => setSaveToast(null)}
-              aria-label="Tutup banner konfirmasi"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center self-end rounded-lg text-[#166534] transition-colors hover:bg-[#166534]/10 sm:self-start"
+              aria-label="Tutup notifikasi"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded text-[#166534] transition-colors hover:bg-[#166534]/10 sm:h-8 sm:w-8"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-        )}
+        ) : null}
 
-        {/* 5 Kartu Ringkasan Status Interaktif */}
+        {/* Strip Tab Status 1 Baris */}
         {isLoadingQueue ? (
-          <CardSkeleton rows={5} />
+          <div
+            aria-hidden="true"
+            className="flex gap-3 border-b border-line-subtle pb-3"
+          >
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-5 w-20 animate-pulse rounded bg-neutral-100"
+              />
+            ))}
+          </div>
         ) : (
           <StatusSummaryCards
             counts={statusCounts}
@@ -447,7 +429,7 @@ export default function PrDashboardPage() {
           />
         )}
 
-        {/* Toolbar Filter F8 */}
+        {/* Bar Filter 1 Baris + Dropdown Collapsible */}
         <QueueFilterBar
           filters={filters}
           filteredCount={filteredRequests.length}
@@ -457,7 +439,7 @@ export default function PrDashboardPage() {
           onReset={handleResetFilters}
         />
 
-        {/* Tabel Antrean Terpusat F4 */}
+        {/* Tabel Antrean Bersih */}
         <RequestQueueTable
           items={filteredRequests}
           totalCount={requests.length}
@@ -471,7 +453,7 @@ export default function PrDashboardPage() {
         />
       </main>
 
-      {/* Slide-over Drawer Triage & Update (F5, F6, F8) */}
+      {/* Slide-over Drawer Triage (F5, F6, F8) */}
       <RequestTriageDrawer
         request={selectedRequest}
         onClose={() => setSelectedRequest(null)}

@@ -3,21 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
-  BellRing,
   Check,
-  Clock,
+  ChevronDown,
   Copy,
   ExternalLink,
-  FileText,
-  FolderCheck,
-  Link2,
   Loader2,
   Mail,
-  MessageSquare,
   Phone,
-  Save,
-  Sparkles,
-  UserCheck,
   X,
 } from "lucide-react";
 import { StatusBadge } from "@/components/shared";
@@ -36,7 +28,7 @@ import type {
 import {
   buildDemoGdriveUrl,
   buildWhatsAppHref,
-  getDeadlineToneClasses,
+  getDeadlineTextToneClasses,
   isValidGoogleDriveUrl,
 } from "./pr-helpers";
 
@@ -56,6 +48,14 @@ interface PatchResponse {
   errors?: Record<string, string>;
 }
 
+const STATUS_OPTION_LABEL: Record<RequestStatus, string> = {
+  "Menunggu ACC": "Menunggu ACC",
+  "Perlu Revisi Brief": "Perlu Revisi Brief",
+  "Diterima (ACC)": "Diterima (ACC)",
+  Diproses: "Diproses",
+  Selesai: "Selesai",
+};
+
 export function RequestTriageDrawer({
   request,
   onClose,
@@ -65,6 +65,9 @@ export function RequestTriageDrawer({
   const [picDesigner, setPicDesigner] = useState("");
   const [prNotes, setPrNotes] = useState("");
   const [gdriveResultUrl, setGdriveResultUrl] = useState("");
+
+  const [showBriefDetail, setShowBriefDetail] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -80,6 +83,8 @@ export function RequestTriageDrawer({
     setPicDesigner(request.picDesigner || "");
     setPrNotes(request.prNotes || "");
     setGdriveResultUrl(request.gdriveResultUrl || "");
+    setShowBriefDetail(false);
+    setShowTimeline(false);
     setFormError(null);
     setFieldErrors({});
     setCopiedField(null);
@@ -235,37 +240,43 @@ export function RequestTriageDrawer({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#18181B]/45 backdrop-blur-[1px] transition-opacity duration-200"
+        className="fixed inset-0 bg-neutral-900/25 backdrop-blur-[1px] transition-opacity duration-200"
         onClick={() => {
           if (!isSubmitting) onClose();
         }}
         aria-hidden="true"
       />
 
-      {/* Panel Slide-over */}
-      <div className="relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-line-subtle bg-surface-1 shadow-2xl">
+      {/* Panel Slide-over Putih Bersih */}
+      <div className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-line-subtle bg-white shadow-xl">
         {/* Header Sticky */}
-        <header className="flex items-start justify-between gap-4 border-b border-line-subtle bg-surface-1 px-5 py-4 sm:px-6">
-          <div className="min-w-0 space-y-1.5">
+        <header className="flex items-start justify-between gap-4 border-b border-line-subtle bg-white px-5 py-4 sm:px-6">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-semibold text-ink tabular-nums">
+              <span className="font-mono text-xs font-medium text-ink-muted tabular-nums">
                 {request.ticketId}
               </span>
               <StatusBadge status={request.status} size="sm" />
               <span
-                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${getDeadlineToneClasses(
+                className={`text-xs tabular-nums ${getDeadlineTextToneClasses(
                   deadlineBadge.tone
                 )}`}
               >
                 {deadlineBadge.label}
               </span>
             </div>
+
             <h2
               id="triage-drawer-title"
-              className="text-lg font-bold leading-snug tracking-[-0.02em] text-ink"
+              className="text-base font-semibold leading-snug tracking-[-0.015em] text-ink"
             >
               {request.title}
             </h2>
+
+            <p className="text-xs text-ink-muted tabular-nums">
+              {request.division} · {request.mediaFormat} · Deadline{" "}
+              {formatDateId(request.deadlineAt)}
+            </p>
           </div>
 
           <button
@@ -274,7 +285,7 @@ export function RequestTriageDrawer({
             disabled={isSubmitting}
             onClick={onClose}
             aria-label="Tutup panel tinjauan tiket"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line-subtle bg-surface-1 text-ink-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -283,246 +294,84 @@ export function RequestTriageDrawer({
         {/* Form membungkus body + sticky footer */}
         <form
           onSubmit={handleSubmit}
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex min-h-0 flex-1 flex-col bg-white"
           noValidate
         >
           <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
-            {/* Bagian 1: Ringkasan Brief & Metadata */}
-            <section aria-label="Detail brief pemohon" className="space-y-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                Detail Brief &amp; Spesifikasi
-              </h3>
+            {/* Baris Ringkas Kontak Internal Pemohon (Langsung Terlihat untuk Staf PR) */}
+            <section
+              aria-label="Kontak pemohon"
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-subtle pb-4 text-xs"
+            >
+              <span className="font-medium text-ink">
+                {request.requesterName}
+              </span>
 
-              <dl className="grid grid-cols-1 gap-3 rounded-xl border border-line-subtle bg-surface-2/50 p-4 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs text-ink-muted">Divisi Pemohon</dt>
-                  <dd className="mt-0.5 font-semibold text-ink">
-                    {request.division}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-ink-muted">Deadline Publikasi</dt>
-                  <dd className="mt-0.5 font-semibold text-ink tabular-nums">
-                    {formatDateId(request.deadlineAt)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-ink-muted">Format Media</dt>
-                  <dd className="mt-0.5 font-medium text-ink">
-                    {request.mediaFormat}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-ink-muted">Kanal Pengajuan</dt>
-                  <dd className="mt-0.5 font-medium text-ink">
-                    {request.sourceChannel}
-                  </dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-xs text-ink-muted">
-                    Dimensi / Catatan Teknis
-                  </dt>
-                  <dd className="mt-0.5 text-sm text-ink-secondary">
-                    {request.dimensionsNote || "-"}
-                  </dd>
-                </div>
-              </dl>
-
-              {/* Kontak Internal Pemohon (Khusus PR) */}
-              <div className="rounded-xl border border-line-subtle bg-surface-2 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
-                    Kontak Internal Pemohon (Khusus Tim PR)
-                  </span>
-                  <span className="rounded bg-surface-1 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-                    Tersembunyi di Portal Publik
-                  </span>
-                </div>
-
-                <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-line-subtle bg-surface-1 px-3 py-2.5">
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-ink-muted">
-                        WhatsApp ({request.requesterName})
-                      </p>
-                      <p className="truncate font-mono text-xs font-semibold text-ink tabular-nums">
-                        {request.requesterContact}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCopyText("wa", request.requesterContact)
-                        }
-                        aria-label="Salin nomor WhatsApp pemohon"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
-                      >
-                        {copiedField === "wa" ? (
-                          <Check className="h-3.5 w-3.5 text-[#15803D]" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                      {waHref && (
-                        <a
-                          href={waHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label="Hubungi via WhatsApp"
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-accent transition-colors hover:bg-accent-soft"
-                        >
-                          <Phone className="h-3.5 w-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-line-subtle bg-surface-1 px-3 py-2.5">
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-ink-muted">
-                        Email Pemohon (Notifikasi F9)
-                      </p>
-                      <p className="truncate font-mono text-xs font-semibold text-ink">
-                        {request.requesterEmail}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleCopyText("email", request.requesterEmail)
-                        }
-                        aria-label="Salin email pemohon"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
-                      >
-                        {copiedField === "email" ? (
-                          <Check className="h-3.5 w-3.5 text-[#15803D]" />
-                        ) : (
-                          <Copy className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                      <a
-                        href={`mailto:${request.requesterEmail}`}
-                        aria-label="Kirim email langsung"
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-accent transition-colors hover:bg-accent-soft"
-                      >
-                        <Mail className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Copywriting Utuh */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
-                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                    Copywriting / Teks Desain Utuh
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyText("copy", request.copywriting)}
-                    className="inline-flex min-h-[40px] items-center gap-1 rounded-md px-2.5 text-xs font-medium text-accent transition-colors hover:bg-accent-soft"
-                  >
-                    {copiedField === "copy" ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Tersalin</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Salin Teks</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <div className="max-w-prose whitespace-pre-wrap break-words rounded-lg border border-line-subtle bg-surface-2/60 p-3.5 text-sm leading-relaxed text-ink">
-                  {request.copywriting || "-"}
-                </div>
-              </div>
-
-              {/* Tautan Aset Pemohon */}
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
-                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Tautan Aset / Referensi Pemohon
-                </span>
-                {request.assetDriveUrl ? (
+              <span className="inline-flex items-center gap-1 text-ink-secondary">
+                {waHref ? (
                   <a
-                    href={request.assetDriveUrl}
+                    href={waHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[40px] items-center justify-between gap-2 rounded-lg border border-line-subtle bg-surface-1 px-3.5 py-2 text-xs font-medium text-accent transition-colors hover:border-accent hover:bg-accent-soft"
+                    className="inline-flex min-h-[40px] items-center gap-1 font-mono tabular-nums text-ink-secondary underline-offset-2 hover:text-accent hover:underline sm:min-h-[32px]"
                   >
-                    <span className="truncate font-mono">
-                      {request.assetDriveUrl}
-                    </span>
-                    <ExternalLink
-                      className="h-3.5 w-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
+                    <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{request.requesterContact}</span>
                   </a>
                 ) : (
-                  <p className="rounded-lg border border-dashed border-line-strong bg-surface-2/40 px-3.5 py-2.5 text-xs text-ink-muted">
-                    Pemohon tidak melampirkan tautan folder aset tambahan.
-                  </p>
+                  <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                    <Phone className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>{request.requesterContact}</span>
+                  </span>
                 )}
-              </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopyText("wa", request.requesterContact)}
+                  aria-label="Salin nomor WhatsApp pemohon"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink sm:h-8 sm:w-8"
+                >
+                  {copiedField === "wa" ? (
+                    <Check className="h-3 w-3 text-[#15803D]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                  )}
+                </button>
+              </span>
 
-              {/* Riwayat Timestamp */}
-              <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
-                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                  Riwayat Timestamp Tiket
-                </span>
-                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div className="rounded-lg border border-line-subtle bg-surface-1 p-2.5">
-                    <dt className="text-[11px] text-ink-muted">Submit</dt>
-                    <dd className="mt-0.5 text-xs font-medium text-ink tabular-nums">
-                      {formatDateTimeId(request.submittedAt)}
-                    </dd>
-                  </div>
-                  <div className="rounded-lg border border-line-subtle bg-surface-1 p-2.5">
-                    <dt className="text-[11px] text-ink-muted">ACC</dt>
-                    <dd className="mt-0.5 text-xs font-medium text-ink tabular-nums">
-                      {formatDateTimeId(request.acceptedAt)}
-                    </dd>
-                  </div>
-                  <div className="rounded-lg border border-line-subtle bg-surface-1 p-2.5">
-                    <dt className="text-[11px] text-ink-muted">Selesai</dt>
-                    <dd className="mt-0.5 text-xs font-medium text-ink tabular-nums">
-                      {formatDateTimeId(request.completedAt)}
-                    </dd>
-                  </div>
-                  <div className="rounded-lg border border-line-subtle bg-surface-1 p-2.5">
-                    <dt className="text-[11px] text-ink-muted">Update</dt>
-                    <dd className="mt-0.5 text-xs font-medium text-ink tabular-nums">
-                      {formatDateTimeId(request.updatedAt)}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
+              <span className="inline-flex min-w-0 items-center gap-1 text-ink-secondary">
+                <a
+                  href={`mailto:${request.requesterEmail}`}
+                  className="inline-flex min-h-[40px] max-w-[220px] items-center gap-1 truncate font-mono text-ink-secondary underline-offset-2 hover:text-accent hover:underline sm:min-h-[32px]"
+                >
+                  <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{request.requesterEmail}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleCopyText("email", request.requesterEmail)
+                  }
+                  aria-label="Salin email pemohon"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink sm:h-8 sm:w-8"
+                >
+                  {copiedField === "email" ? (
+                    <Check className="h-3 w-3 text-[#15803D]" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                  )}
+                </button>
+              </span>
             </section>
 
-            {/* Garis pemisah */}
-            <hr className="border-line-subtle" />
-
-            {/* Bagian 2: Form Aksi Triage, Penugasan & Hasil Akhir (F5, F6, F8) */}
+            {/* Bagian Utama: Aksi PR (Diprioritaskan di Atas) */}
             <section
               aria-label="Aksi triage dan pembaruan status PR"
               className="space-y-5"
             >
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                Triage PR, Penugasan PIC &amp; Tautan Hasil (F5 · F6 · F8)
-              </h3>
-
-              {formError && (
+              {formError ? (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-[#EF4444]/40 bg-[#FEE2E2] px-3.5 py-3 text-sm text-[#991B1B]"
+                  className="flex items-start gap-2.5 rounded-lg border border-[#EF4444]/35 bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]"
                 >
                   <AlertCircle
                     className="mt-0.5 h-4 w-4 shrink-0"
@@ -530,14 +379,14 @@ export function RequestTriageDrawer({
                   />
                   <span>{formError}</span>
                 </div>
-              )}
+              ) : null}
 
-              {/* Aksi Cepat Ubah Status */}
+              {/* Status */}
               <fieldset className="space-y-2">
-                <legend className="text-sm font-semibold text-ink">
-                  Status Permintaan
+                <legend className="text-xs font-medium text-ink-secondary">
+                  Status
                 </legend>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="flex flex-wrap gap-2">
                   {REQUEST_STATUSES.map((optionStatus) => {
                     const meta = STATUS_META[optionStatus];
                     const selected = status === optionStatus;
@@ -552,58 +401,54 @@ export function RequestTriageDrawer({
                           setFormError(null);
                           setFieldErrors({});
                         }}
-                        className={`flex min-h-[40px] items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 ${
+                        className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg border px-3 text-xs transition-colors duration-150 ${
                           selected
-                            ? "border-accent bg-accent-soft text-accent ring-1 ring-accent"
-                            : "border-line-strong bg-surface-1 text-ink-secondary hover:bg-surface-2 hover:text-ink"
+                            ? "border-accent bg-accent-soft font-semibold text-accent"
+                            : "border-line-subtle bg-white font-medium text-ink-secondary hover:border-line-strong hover:text-ink"
                         }`}
                       >
                         <span
-                          className={`h-2 w-2 shrink-0 rounded-full ${meta.dotClass}`}
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${meta.dotClass}`}
                           aria-hidden="true"
                         />
-                        <span className="truncate">{meta.label}</span>
+                        <span>{STATUS_OPTION_LABEL[optionStatus]}</span>
                       </button>
                     );
                   })}
                 </div>
-                {fieldErrors.status && (
-                  <p className="text-xs font-medium text-[#991B1B]">
+                {fieldErrors.status ? (
+                  <p role="alert" className="text-xs font-medium text-[#991B1B]">
                     {fieldErrors.status}
                   </p>
-                )}
+                ) : null}
 
-                {willTriggerEmail && (
-                  <div className="flex items-start gap-2 rounded-lg border border-[#3B82F6]/35 bg-[#EFF6FF] px-3 py-2.5 text-xs text-[#1E40AF]">
-                    <BellRing
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      Menyimpan status{" "}
-                      <strong className="font-semibold">{status}</strong> akan
-                      otomatis mencatat notifikasi email (F9) ke{" "}
-                      <span className="font-mono">{request.requesterEmail}</span>.
+                {willTriggerEmail ? (
+                  <p className="border-l-2 border-accent pl-3 text-xs text-ink-secondary">
+                    Menyimpan status{" "}
+                    <strong className="font-medium text-ink">{status}</strong>{" "}
+                    otomatis mencatat email F9 ke{" "}
+                    <span className="font-mono text-ink">
+                      {request.requesterEmail}
                     </span>
-                  </div>
-                )}
+                    .
+                  </p>
+                ) : null}
               </fieldset>
 
-              {/* Dropdown Penugasan PIC Desainer (F8) */}
+              {/* PIC Desainer */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="drawer-pic-designer"
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"
+                  className="block text-xs font-medium text-ink-secondary"
                 >
-                  <UserCheck className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                  <span>Penugasan PIC Desainer (F8)</span>
+                  PIC Desainer
                 </label>
                 <select
                   id="drawer-pic-designer"
                   value={picDesigner}
                   onChange={(e) => setPicDesigner(e.target.value)}
                   disabled={isSubmitting}
-                  className="min-h-[44px] w-full rounded-lg border border-line-strong bg-surface-1 px-3.5 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-accent disabled:bg-surface-2"
+                  className="min-h-[42px] w-full rounded-lg border border-line-subtle bg-white px-3 text-sm text-ink transition-colors duration-150 hover:border-line-strong focus:border-accent disabled:bg-surface-2"
                 >
                   <option value="">Belum Ditugaskan</option>
                   {PR_DESIGNERS.map((designer) => (
@@ -612,33 +457,31 @@ export function RequestTriageDrawer({
                     </option>
                   ))}
                 </select>
-                {fieldErrors.picDesigner && (
-                  <p className="text-xs font-medium text-[#991B1B]">
+                {fieldErrors.picDesigner ? (
+                  <p role="alert" className="text-xs font-medium text-[#991B1B]">
                     {fieldErrors.picDesigner}
                   </p>
-                )}
+                ) : null}
               </div>
 
-              {/* Catatan / Alasan Revisi (F5) */}
+              {/* Catatan / Alasan Revisi */}
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="drawer-pr-notes"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"
+                    className="text-xs font-medium text-ink-secondary"
                   >
-                    <MessageSquare
-                      className="h-4 w-4 text-ink-muted"
-                      aria-hidden="true"
-                    />
-                    <span>Catatan PR / Alasan Revisi (F5)</span>
+                    Catatan / Alasan Revisi
                   </label>
-                  {isRevisionStatus ? (
-                    <span className="rounded bg-[#FEE2E2] px-2 py-0.5 text-[11px] font-semibold text-[#991B1B]">
-                      Wajib diisi untuk Perlu Revisi Brief
-                    </span>
-                  ) : (
-                    <span className="text-xs text-ink-muted">Opsional</span>
-                  )}
+                  <span
+                    className={`text-[11px] ${
+                      isRevisionStatus
+                        ? "font-medium text-[#991B1B]"
+                        : "text-ink-muted"
+                    }`}
+                  >
+                    {isRevisionStatus ? "Wajib diisi" : "Opsional"}
+                  </span>
                 </div>
                 <textarea
                   id="drawer-pr-notes"
@@ -659,54 +502,44 @@ export function RequestTriageDrawer({
                   aria-invalid={Boolean(fieldErrors.prNotes)}
                   placeholder={
                     isRevisionStatus
-                      ? "Tuliskan detail kekurangan brief (misal: akses folder Drive masih terkunci, logo PNG belum dilampirkan, atau copywriting belum final)..."
-                      : "Catatan progres produksi, koordinasi koordinator, atau informasi untuk pemohon..."
+                      ? "Jelaskan bagian brief yang perlu dilengkapi..."
+                      : "Catatan singkat untuk tim atau pemohon..."
                   }
-                  className={`w-full rounded-lg border bg-surface-1 px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted/70 transition-colors duration-150 focus:border-accent disabled:bg-surface-2 ${
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted transition-colors duration-150 focus:border-accent disabled:bg-surface-2 ${
                     fieldErrors.prNotes
                       ? "border-[#EF4444]"
-                      : "border-line-strong hover:border-ink-muted"
+                      : "border-line-subtle hover:border-line-strong"
                   }`}
                 />
-                {fieldErrors.prNotes && (
-                  <p
-                    role="alert"
-                    className="text-xs font-medium text-[#991B1B]"
-                  >
+                {fieldErrors.prNotes ? (
+                  <p role="alert" className="text-xs font-medium text-[#991B1B]">
                     {fieldErrors.prNotes}
                   </p>
-                )}
+                ) : null}
               </div>
 
-              {/* Link Hasil Google Drive (F6) */}
+              {/* Link Hasil Google Drive */}
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="drawer-gdrive-result"
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink"
+                    className="text-xs font-medium text-ink-secondary"
                   >
-                    <FolderCheck
-                      className="h-4 w-4 text-ink-muted"
-                      aria-hidden="true"
-                    />
-                    <span>Link Hasil Google Drive (F6)</span>
-                  </label>
-                  <div className="flex items-center gap-2">
-                    {isDoneStatus && (
-                      <span className="rounded bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-semibold text-[#166534]">
-                        Wajib untuk Selesai
+                    Link Hasil Google Drive
+                    {isDoneStatus ? (
+                      <span className="ml-1.5 font-medium text-[#166534]">
+                        (Wajib)
                       </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleFillDemoGdrive}
-                      disabled={isSubmitting}
-                      className="inline-flex min-h-[40px] items-center gap-1 rounded-md border border-line-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:border-accent hover:bg-accent-soft disabled:opacity-50"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Isi Contoh Link GDrive</span>
-                    </button>
-                  </div>
+                    ) : null}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleFillDemoGdrive}
+                    disabled={isSubmitting}
+                    className="inline-flex min-h-[40px] items-center px-1 text-xs font-medium text-accent transition-colors hover:text-accent-hover hover:underline disabled:opacity-50"
+                  >
+                    Isi Contoh Link
+                  </button>
                 </div>
 
                 <div className="flex gap-2">
@@ -728,60 +561,214 @@ export function RequestTriageDrawer({
                     aria-required={isDoneStatus}
                     aria-invalid={Boolean(fieldErrors.gdriveResultUrl)}
                     placeholder="https://drive.google.com/drive/folders/..."
-                    className={`min-h-[44px] flex-1 rounded-lg border bg-surface-1 px-3.5 font-mono text-xs text-ink placeholder:font-sans placeholder:text-sm placeholder:text-ink-muted/70 transition-colors duration-150 focus:border-accent disabled:bg-surface-2 ${
+                    className={`min-h-[42px] flex-1 rounded-lg border bg-white px-3 font-mono text-xs text-ink placeholder:font-sans placeholder:text-sm placeholder:text-ink-muted transition-colors duration-150 focus:border-accent disabled:bg-surface-2 ${
                       fieldErrors.gdriveResultUrl
                         ? "border-[#EF4444]"
-                        : "border-line-strong hover:border-ink-muted"
+                        : "border-line-subtle hover:border-line-strong"
                     }`}
                   />
-                  {isValidGoogleDriveUrl(gdriveResultUrl) && (
+                  {isValidGoogleDriveUrl(gdriveResultUrl) ? (
                     <a
                       href={gdriveResultUrl.trim()}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Buka tautan hasil Google Drive di tab baru"
-                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-surface-1 px-3 text-xs font-semibold text-accent transition-colors hover:border-accent hover:bg-accent-soft"
+                      className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-lg border border-line-subtle bg-white px-3 text-xs font-medium text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
                     >
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                       <span className="hidden sm:inline">Buka</span>
                     </a>
-                  )}
+                  ) : null}
                 </div>
 
                 {fieldErrors.gdriveResultUrl ? (
-                  <p
-                    role="alert"
-                    className="text-xs font-medium text-[#991B1B]"
-                  >
+                  <p role="alert" className="text-xs font-medium text-[#991B1B]">
                     {fieldErrors.gdriveResultUrl}
                   </p>
-                ) : (
-                  <p className="text-xs text-ink-muted">
-                    Gunakan tautan folder/file resmi{" "}
-                    <code className="font-mono text-ink-secondary">
-                      https://drive.google.com/...
-                    </code>{" "}
-                    dengan izin lihat publik internal.
-                  </p>
-                )}
+                ) : null}
               </div>
             </section>
+
+            {/* Progressive Disclosure: Detail Brief & Riwayat Waktu */}
+            <div className="divide-y divide-line-subtle border-y border-line-subtle">
+              {/* Collapsible 1: Detail Brief (Copywriting, Dimensi, Aset) */}
+              <section aria-label="Detail brief panjang">
+                <button
+                  type="button"
+                  onClick={() => setShowBriefDetail((prev) => !prev)}
+                  aria-expanded={showBriefDetail}
+                  aria-controls="drawer-brief-detail"
+                  className="flex min-h-[44px] w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:text-ink"
+                >
+                  <span className="text-xs font-semibold text-ink">
+                    Detail Brief
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                    <span>
+                      {showBriefDetail ? "Sembunyikan" : "Copywriting & aset"}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-150 ${
+                        showBriefDetail ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+
+                {showBriefDetail ? (
+                  <div
+                    id="drawer-brief-detail"
+                    className="space-y-4 pb-4 pt-1 text-xs"
+                  >
+                    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <dt className="text-ink-muted">Dimensi &amp; Catatan</dt>
+                        <dd className="mt-0.5 text-ink-secondary">
+                          {request.dimensionsNote || "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">Kanal Pengajuan</dt>
+                        <dd className="mt-0.5 text-ink-secondary">
+                          {request.sourceChannel}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-ink-muted">Copywriting</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopyText("copy", request.copywriting)
+                          }
+                          className="inline-flex min-h-[40px] items-center gap-1 text-xs font-medium text-accent hover:text-accent-hover sm:min-h-[32px]"
+                        >
+                          {copiedField === "copy" ? (
+                            <>
+                              <Check className="h-3 w-3" aria-hidden="true" />
+                              <span>Tersalin</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" aria-hidden="true" />
+                              <span>Salin</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="max-w-[65ch] whitespace-pre-wrap break-words border-l-2 border-line-subtle pl-3 text-sm leading-relaxed text-ink">
+                        {request.copywriting || "—"}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1">
+                      <span className="block text-ink-muted">
+                        Tautan Aset Pemohon
+                      </span>
+                      {request.assetDriveUrl ? (
+                        <a
+                          href={request.assetDriveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs text-accent underline-offset-2 hover:underline"
+                        >
+                          <span className="truncate">
+                            {request.assetDriveUrl}
+                          </span>
+                          <ExternalLink
+                            className="h-3 w-3 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      ) : (
+                        <p className="text-ink-muted">
+                          Tidak ada tautan aset tambahan.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+              </section>
+
+              {/* Collapsible 2: Riwayat Waktu */}
+              <section aria-label="Riwayat timestamp tiket">
+                <button
+                  type="button"
+                  onClick={() => setShowTimeline((prev) => !prev)}
+                  aria-expanded={showTimeline}
+                  aria-controls="drawer-timeline-detail"
+                  className="flex min-h-[44px] w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:text-ink"
+                >
+                  <span className="text-xs font-semibold text-ink">
+                    Riwayat Waktu
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted tabular-nums">
+                    <span>
+                      {showTimeline
+                        ? "Sembunyikan"
+                        : `Submit ${formatDateId(request.submittedAt)}`}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform duration-150 ${
+                        showTimeline ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+
+                {showTimeline ? (
+                  <dl
+                    id="drawer-timeline-detail"
+                    className="grid grid-cols-2 gap-x-4 gap-y-2.5 pb-4 pt-1 text-xs"
+                  >
+                    <div>
+                      <dt className="text-ink-muted">Submit</dt>
+                      <dd className="mt-0.5 font-medium text-ink tabular-nums">
+                        {formatDateTimeId(request.submittedAt)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-muted">ACC</dt>
+                      <dd className="mt-0.5 font-medium text-ink tabular-nums">
+                        {formatDateTimeId(request.acceptedAt)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-muted">Selesai</dt>
+                      <dd className="mt-0.5 font-medium text-ink tabular-nums">
+                        {formatDateTimeId(request.completedAt)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-muted">Update Terakhir</dt>
+                      <dd className="mt-0.5 font-medium text-ink tabular-nums">
+                        {formatDateTimeId(request.updatedAt)}
+                      </dd>
+                    </div>
+                  </dl>
+                ) : null}
+              </section>
+            </div>
           </div>
 
           {/* Sticky Footer */}
-          <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-line-subtle bg-surface-2/60 px-5 py-4 sm:px-6">
+          <footer className="flex items-center justify-end gap-2.5 border-t border-line-subtle bg-white px-5 py-4 sm:px-6">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-line-strong bg-surface-1 px-4 text-sm font-semibold text-ink-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center justify-center rounded-lg border border-line-subtle bg-white px-4 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-65"
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-ink px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-neutral-800 active:translate-y-[0.5px] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>
@@ -792,10 +779,7 @@ export function RequestTriageDrawer({
                   <span>Menyimpan...</span>
                 </>
               ) : (
-                <>
-                  <Save className="h-4 w-4" aria-hidden="true" />
-                  <span>Simpan Perubahan</span>
-                </>
+                <span>Simpan Perubahan</span>
               )}
             </button>
           </footer>

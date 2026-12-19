@@ -1,7 +1,8 @@
 "use client";
 
-import { RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
-import { DIVISIONS, PR_DESIGNERS, REQUEST_STATUSES } from "@/lib/constants";
+import { useState } from "react";
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { DIVISIONS, PR_DESIGNERS } from "@/lib/constants";
 import type { RequestStatus } from "@/types/reqpr";
 import {
   DEADLINE_FILTER_OPTIONS,
@@ -34,59 +35,141 @@ export function QueueFilterBar({
   onChange,
   onReset,
 }: QueueFilterBarProps) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const secondaryCount =
+    (filters.division ? 1 : 0) +
+    (filters.pic ? 1 : 0) +
+    (filters.deadline !== "all" ? 1 : 0);
+
+  const deadlineLabel =
+    DEADLINE_FILTER_OPTIONS.find((opt) => opt.value === filters.deadline)
+      ?.label ?? "";
+
+  const picLabel =
+    filters.pic === UNASSIGNED_PIC_VALUE ? "Belum Ditugaskan" : filters.pic;
+
   return (
-    <section
-      aria-label="Filter dan pencarian antrean PR"
-      className="rounded-xl border border-line-subtle bg-surface-1 p-4"
-    >
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-12">
-        {/* Input Cari: kode / judul / pemohon */}
-        <div className="lg:col-span-4">
-          <label
-            htmlFor="pr-filter-search"
-            className="mb-1 block text-xs font-medium text-ink-muted"
-          >
-            Cari Tiket
-          </label>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              aria-hidden="true"
-            />
-            <input
-              id="pr-filter-search"
-              type="search"
-              value={filters.q}
-              onChange={(e) => onChange({ q: e.target.value })}
-              placeholder="Kode tiket, judul desain, atau pemohon..."
-              className="min-h-[40px] w-full rounded-lg border border-line-strong bg-surface-1 pl-9 pr-9 text-sm text-ink placeholder:text-ink-muted/75 transition-colors duration-150 hover:border-ink-muted focus:border-accent"
-            />
-            {filters.q && (
-              <button
-                type="button"
-                onClick={() => onChange({ q: "" })}
-                aria-label="Hapus kata kunci pencarian"
-                className="absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+    <section aria-label="Pencarian dan filter antrean PR" className="bg-white">
+      {/* Bar Utama 1 Baris */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+            aria-hidden="true"
+          />
+          <input
+            id="pr-filter-search"
+            type="search"
+            aria-label="Cari kode tiket, judul, atau pemohon"
+            value={filters.q}
+            onChange={(e) => onChange({ q: e.target.value })}
+            placeholder="Cari tiket, judul, atau pemohon..."
+            className="min-h-[40px] w-full rounded-lg border border-line-subtle bg-white pl-9 pr-9 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150 hover:border-line-strong focus:border-accent"
+          />
+          {filters.q ? (
+            <button
+              type="button"
+              onClick={() => onChange({ q: "" })}
+              aria-label="Hapus pencarian"
+              className="absolute right-0 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition-colors hover:text-ink"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
 
-        {/* Dropdown Divisi */}
-        <div className="lg:col-span-2">
-          <label
-            htmlFor="pr-filter-division"
-            className="mb-1 block text-xs font-medium text-ink-muted"
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((prev) => !prev)}
+          aria-expanded={filtersOpen}
+          aria-controls="pr-advanced-filters"
+          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 ${
+            filtersOpen || secondaryCount > 0
+              ? "border-line-strong bg-surface-2 text-ink"
+              : "border-line-subtle bg-white text-ink-secondary hover:border-line-strong hover:text-ink"
+          }`}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Filter</span>
+          {secondaryCount > 0 ? (
+            <span className="tabular-nums text-ink-muted">
+              · {secondaryCount}
+            </span>
+          ) : null}
+          <ChevronDown
+            className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 ${
+              filtersOpen ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+
+        {activeFilterCount > 0 ? (
+          <button
+            type="button"
+            onClick={onReset}
+            className="inline-flex min-h-[40px] items-center px-2.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
           >
-            Divisi
-          </label>
+            Reset
+          </button>
+        ) : null}
+
+        <span className="ml-auto hidden text-xs text-ink-muted tabular-nums sm:inline">
+          {activeFilterCount > 0
+            ? `${filteredCount} dari ${totalCount} tiket`
+            : `${totalCount} tiket`}
+        </span>
+      </div>
+
+      {/* Chip filter aktif ringkas saat panel filter tertutup */}
+      {!filtersOpen && secondaryCount > 0 ? (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {filters.division ? (
+            <button
+              type="button"
+              onClick={() => onChange({ division: "" })}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line-subtle bg-surface-2 px-2.5 text-xs text-ink-secondary transition-colors hover:border-line-strong hover:text-ink sm:min-h-[32px]"
+            >
+              <span>{filters.division}</span>
+              <X className="h-3 w-3 text-ink-muted" aria-hidden="true" />
+            </button>
+          ) : null}
+          {filters.pic ? (
+            <button
+              type="button"
+              onClick={() => onChange({ pic: "" })}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line-subtle bg-surface-2 px-2.5 text-xs text-ink-secondary transition-colors hover:border-line-strong hover:text-ink sm:min-h-[32px]"
+            >
+              <span>PIC: {picLabel}</span>
+              <X className="h-3 w-3 text-ink-muted" aria-hidden="true" />
+            </button>
+          ) : null}
+          {filters.deadline !== "all" ? (
+            <button
+              type="button"
+              onClick={() => onChange({ deadline: "all" })}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line-subtle bg-surface-2 px-2.5 text-xs text-ink-secondary transition-colors hover:border-line-strong hover:text-ink sm:min-h-[32px]"
+            >
+              <span>{deadlineLabel}</span>
+              <X className="h-3 w-3 text-ink-muted" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Panel Dropdown Collapsible: Divisi, PIC, Tenggat */}
+      {filtersOpen ? (
+        <div
+          id="pr-advanced-filters"
+          className="mt-3 grid grid-cols-1 gap-2.5 border-t border-line-subtle pt-3 sm:grid-cols-3"
+        >
           <select
             id="pr-filter-division"
+            aria-label="Filter berdasarkan divisi"
             value={filters.division}
             onChange={(e) => onChange({ division: e.target.value })}
-            className="min-h-[40px] w-full rounded-lg border border-line-strong bg-surface-1 px-3 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-accent"
+            className="min-h-[40px] w-full rounded-lg border border-line-subtle bg-white px-3 text-xs text-ink transition-colors duration-150 hover:border-line-strong focus:border-accent"
           >
             <option value="">Semua Divisi</option>
             {DIVISIONS.map((division) => (
@@ -95,46 +178,13 @@ export function QueueFilterBar({
               </option>
             ))}
           </select>
-        </div>
 
-        {/* Dropdown Status */}
-        <div className="lg:col-span-2">
-          <label
-            htmlFor="pr-filter-status"
-            className="mb-1 block text-xs font-medium text-ink-muted"
-          >
-            Status
-          </label>
-          <select
-            id="pr-filter-status"
-            value={filters.status}
-            onChange={(e) =>
-              onChange({ status: e.target.value as RequestStatus | "" })
-            }
-            className="min-h-[40px] w-full rounded-lg border border-line-strong bg-surface-1 px-3 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-accent"
-          >
-            <option value="">Semua Status</option>
-            {REQUEST_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Dropdown PIC Desainer */}
-        <div className="lg:col-span-2">
-          <label
-            htmlFor="pr-filter-pic"
-            className="mb-1 block text-xs font-medium text-ink-muted"
-          >
-            PIC Desainer
-          </label>
           <select
             id="pr-filter-pic"
+            aria-label="Filter berdasarkan PIC desainer"
             value={filters.pic}
             onChange={(e) => onChange({ pic: e.target.value })}
-            className="min-h-[40px] w-full rounded-lg border border-line-strong bg-surface-1 px-3 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-accent"
+            className="min-h-[40px] w-full rounded-lg border border-line-subtle bg-white px-3 text-xs text-ink transition-colors duration-150 hover:border-line-strong focus:border-accent"
           >
             <option value="">Semua PIC</option>
             <option value={UNASSIGNED_PIC_VALUE}>Belum Ditugaskan</option>
@@ -144,23 +194,15 @@ export function QueueFilterBar({
               </option>
             ))}
           </select>
-        </div>
 
-        {/* Filter Tenggat */}
-        <div className="lg:col-span-2">
-          <label
-            htmlFor="pr-filter-deadline"
-            className="mb-1 block text-xs font-medium text-ink-muted"
-          >
-            Tenggat Waktu
-          </label>
           <select
             id="pr-filter-deadline"
+            aria-label="Filter berdasarkan tenggat waktu"
             value={filters.deadline}
             onChange={(e) =>
               onChange({ deadline: e.target.value as DeadlineFilterValue })
             }
-            className="min-h-[40px] w-full rounded-lg border border-line-strong bg-surface-1 px-3 text-sm text-ink transition-colors duration-150 hover:border-ink-muted focus:border-accent"
+            className="min-h-[40px] w-full rounded-lg border border-line-subtle bg-white px-3 text-xs text-ink transition-colors duration-150 hover:border-line-strong focus:border-accent"
           >
             {DEADLINE_FILTER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -169,38 +211,7 @@ export function QueueFilterBar({
             ))}
           </select>
         </div>
-      </div>
-
-      {/* Footer baris filter: counter + tombol reset */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="tabular-nums">
-            Menampilkan{" "}
-            <strong className="font-semibold text-ink">{filteredCount}</strong>{" "}
-            dari{" "}
-            <strong className="font-semibold text-ink">{totalCount}</strong>{" "}
-            tiket
-          </span>
-          <span aria-hidden="true" className="text-line-strong">
-            ·
-          </span>
-          <span>Urutan: Antrean aktif deadline terdekat</span>
-        </div>
-
-        <button
-          type="button"
-          onClick={onReset}
-          disabled={activeFilterCount === 0}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-line-subtle bg-surface-2/60 px-3 text-xs font-semibold text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>
-            Reset Filter
-            {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
-          </span>
-        </button>
-      </div>
+      ) : null}
     </section>
   );
 }

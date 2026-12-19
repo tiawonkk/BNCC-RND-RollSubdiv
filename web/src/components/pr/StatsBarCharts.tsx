@@ -1,6 +1,5 @@
 "use client";
 
-import { Layers, Users } from "lucide-react";
 import { REQUEST_STATUSES, STATUS_META } from "@/lib/constants";
 import type { MonthlyStatsResponse } from "@/types/reqpr";
 
@@ -30,30 +29,20 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
   );
 
   return (
-    <div className="space-y-6">
-      {/* Strip Distribusi 5 Status Saat Ini */}
-      <section
-        aria-label="Distribusi status seluruh tiket"
-        className="rounded-xl border border-line-subtle bg-surface-1 p-5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold tracking-[-0.01em] text-ink">
-              Distribusi Status Pipeline Saat Ini
-            </h2>
-            <p className="text-xs text-ink-muted">
-              Komposisi seluruh {stats.totalRequests} tiket berdasarkan 5 status
-              baku.
-            </p>
-          </div>
-          <span className="font-mono text-xs font-semibold text-ink-secondary tabular-nums">
-            Total: {stats.totalRequests} tiket
+    <div className="space-y-10">
+      {/* Strip Distribusi Status Ramping */}
+      <section aria-label="Distribusi status seluruh tiket" className="bg-white">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold tracking-[-0.01em] text-ink">
+            Distribusi Status
+          </h2>
+          <span className="text-xs text-ink-muted tabular-nums">
+            {stats.totalRequests} tiket
           </span>
         </div>
 
-        {/* Stacked proportional bar */}
         <div
-          className="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-surface-2"
+          className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-surface-2"
           role="img"
           aria-label="Grafik proporsi status permintaan desain"
         >
@@ -73,70 +62,48 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
           })}
         </div>
 
-        <dl className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        <dl className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs tabular-nums">
           {REQUEST_STATUSES.map((status) => {
             const meta = STATUS_META[status];
             const count = stats.statusCounts[status] ?? 0;
-            const pct =
-              stats.totalRequests > 0
-                ? Math.round((count / stats.totalRequests) * 100)
-                : 0;
             return (
-              <div
-                key={status}
-                className="flex items-center justify-between gap-2 rounded-lg border border-line-subtle bg-surface-2/50 px-3 py-2"
-              >
-                <dt className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-ink-secondary">
+              <div key={status} className="inline-flex items-center gap-1.5">
+                <dt className="inline-flex items-center gap-1.5 text-ink-muted">
                   <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${meta.dotClass}`}
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${meta.dotClass}`}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{meta.shortLabel}</span>
+                  <span>{meta.shortLabel}</span>
                 </dt>
-                <dd className="shrink-0 text-xs font-bold text-ink tabular-nums">
-                  {count}{" "}
-                  <span className="font-normal text-ink-muted">({pct}%)</span>
-                </dd>
+                <dd className="font-semibold text-ink">{count}</dd>
               </div>
             );
           })}
         </dl>
       </section>
 
-      {/* 2 Grafik Batang Pure Tailwind/CSS */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {/* Grafik 1: Total Request per Divisi */}
-        <section
-          aria-labelledby="chart-division-heading"
-          className="rounded-xl border border-line-subtle bg-surface-1 p-5"
-        >
-          <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line-subtle pb-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
-                <h2
-                  id="chart-division-heading"
-                  className="text-base font-bold tracking-[-0.01em] text-ink"
-                >
-                  Total Request per Divisi
-                </h2>
-              </div>
-              <p className="text-xs text-ink-muted">
-                Perbandingan tiket selesai dan sedang berjalan di tiap divisi.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 text-xs font-medium text-ink-secondary">
+      {/* 2 Grafik Batang Horizontal Bersih */}
+      <div className="grid grid-cols-1 gap-10 border-t border-line-subtle pt-8 lg:grid-cols-2">
+        {/* Grafik 1: Request per Divisi */}
+        <section aria-labelledby="chart-division-heading" className="bg-white">
+          <header className="flex items-baseline justify-between gap-3">
+            <h2
+              id="chart-division-heading"
+              className="text-sm font-semibold tracking-[-0.01em] text-ink"
+            >
+              Request per Divisi
+            </h2>
+            <div className="flex items-center gap-3 text-[11px] text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2.5 w-2.5 rounded-sm bg-[#15803D]"
+                  className="h-2 w-2 rounded-full bg-[#15803D]"
                   aria-hidden="true"
                 />
                 Selesai
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2.5 w-2.5 rounded-sm bg-accent"
+                  className="h-2 w-2 rounded-full bg-accent"
                   aria-hidden="true"
                 />
                 Berjalan
@@ -145,53 +112,45 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
           </header>
 
           {sortedDivisions.length === 0 ? (
-            <p className="py-10 text-center text-sm text-ink-muted">
-              Belum ada data distribusi divisi.
+            <p className="py-8 text-xs text-ink-muted">
+              Belum ada data divisi.
             </p>
           ) : (
-            <ul className="mt-4 space-y-3.5">
+            <ul className="mt-5 space-y-4">
               {sortedDivisions.map((row) => {
                 const completedPct = (row.completed / maxDivisionTotal) * 100;
                 const inProgressPct = (row.inProgress / maxDivisionTotal) * 100;
                 return (
                   <li key={row.division} className="space-y-1.5">
                     <div className="flex items-baseline justify-between gap-3 text-xs">
-                      <span className="truncate font-semibold text-ink">
+                      <span className="truncate font-medium text-ink">
                         {row.division}
                       </span>
                       <span className="shrink-0 text-ink-muted tabular-nums">
-                        <strong className="font-semibold text-[#166534]">
-                          {row.completed}
-                        </strong>{" "}
-                        selesai ·{" "}
-                        <strong className="font-semibold text-accent">
-                          {row.inProgress}
-                        </strong>{" "}
-                        berjalan ·{" "}
-                        <strong className="font-bold text-ink">
+                        {row.completed} selesai ·{" "}
+                        <strong className="font-semibold text-ink">
                           {row.total}
-                        </strong>{" "}
-                        total
+                        </strong>
                       </span>
                     </div>
 
                     <div
-                      className="flex h-3 w-full overflow-hidden rounded-md bg-surface-2"
+                      className="flex h-2 w-full overflow-hidden rounded-full bg-surface-2"
                       role="img"
-                      aria-label={`${row.division}: ${row.completed} selesai, ${row.inProgress} sedang berjalan, total ${row.total}`}
+                      aria-label={`${row.division}: ${row.completed} selesai, ${row.inProgress} berjalan, total ${row.total}`}
                     >
-                      {row.completed > 0 && (
+                      {row.completed > 0 ? (
                         <div
                           className="h-full bg-[#15803D] transition-all duration-200"
                           style={{ width: `${completedPct}%` }}
                         />
-                      )}
-                      {row.inProgress > 0 && (
+                      ) : null}
+                      {row.inProgress > 0 ? (
                         <div
                           className="h-full bg-accent transition-all duration-200"
                           style={{ width: `${inProgressPct}%` }}
                         />
-                      )}
+                      ) : null}
                     </div>
                   </li>
                 );
@@ -200,38 +159,26 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
           )}
         </section>
 
-        {/* Grafik 2: Beban Kerja per PIC Desainer PR */}
-        <section
-          aria-labelledby="chart-pic-heading"
-          className="rounded-xl border border-line-subtle bg-surface-1 p-5"
-        >
-          <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line-subtle pb-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-accent" aria-hidden="true" />
-                <h2
-                  id="chart-pic-heading"
-                  className="text-base font-bold tracking-[-0.01em] text-ink"
-                >
-                  Beban Kerja per PIC Desainer PR
-                </h2>
-              </div>
-              <p className="text-xs text-ink-muted">
-                Distribusi tiket aktif yang sedang ditangani dan tiket selesai.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 text-xs font-medium text-ink-secondary">
+        {/* Grafik 2: Beban Kerja per PIC Desainer */}
+        <section aria-labelledby="chart-pic-heading" className="bg-white">
+          <header className="flex items-baseline justify-between gap-3">
+            <h2
+              id="chart-pic-heading"
+              className="text-sm font-semibold tracking-[-0.01em] text-ink"
+            >
+              Beban Kerja PIC
+            </h2>
+            <div className="flex items-center gap-3 text-[11px] text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2.5 w-2.5 rounded-sm bg-[#0369A1]"
+                  className="h-2 w-2 rounded-full bg-[#0369A1]"
                   aria-hidden="true"
                 />
                 Aktif
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="h-2.5 w-2.5 rounded-sm bg-[#15803D]"
+                  className="h-2 w-2 rounded-full bg-[#15803D]"
                   aria-hidden="true"
                 />
                 Selesai
@@ -240,11 +187,11 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
           </header>
 
           {sortedPics.length === 0 ? (
-            <p className="py-10 text-center text-sm text-ink-muted">
-              Belum ada data penugasan PIC desainer.
+            <p className="py-8 text-xs text-ink-muted">
+              Belum ada data penugasan PIC.
             </p>
           ) : (
-            <ul className="mt-4 space-y-3.5">
+            <ul className="mt-5 space-y-4">
               {sortedPics.map((row) => {
                 const activePct = (row.activeCount / maxPicTotal) * 100;
                 const completedPct = (row.completedCount / maxPicTotal) * 100;
@@ -258,45 +205,34 @@ export function StatsBarCharts({ stats }: StatsBarChartsProps) {
                   <li key={displayName} className="space-y-1.5">
                     <div className="flex items-baseline justify-between gap-3 text-xs">
                       <span
-                        className={`truncate font-semibold ${
-                          isUnassigned ? "italic text-ink-muted" : "text-ink"
+                        className={`truncate font-medium ${
+                          isUnassigned ? "text-ink-muted" : "text-ink"
                         }`}
                       >
                         {displayName}
                       </span>
                       <span className="shrink-0 text-ink-muted tabular-nums">
-                        <strong className="font-semibold text-[#075985]">
-                          {row.activeCount}
-                        </strong>{" "}
-                        aktif ·{" "}
-                        <strong className="font-semibold text-[#166534]">
-                          {row.completedCount}
-                        </strong>{" "}
-                        selesai ·{" "}
-                        <strong className="font-bold text-ink">
-                          {row.totalCount}
-                        </strong>{" "}
-                        total
+                        {row.activeCount} aktif · {row.completedCount} selesai
                       </span>
                     </div>
 
                     <div
-                      className="flex h-3 w-full overflow-hidden rounded-md bg-surface-2"
+                      className="flex h-2 w-full overflow-hidden rounded-full bg-surface-2"
                       role="img"
                       aria-label={`${displayName}: ${row.activeCount} aktif, ${row.completedCount} selesai, total ${row.totalCount}`}
                     >
-                      {row.activeCount > 0 && (
+                      {row.activeCount > 0 ? (
                         <div
                           className="h-full bg-[#0369A1] transition-all duration-200"
                           style={{ width: `${activePct}%` }}
                         />
-                      )}
-                      {row.completedCount > 0 && (
+                      ) : null}
+                      {row.completedCount > 0 ? (
                         <div
                           className="h-full bg-[#15803D] transition-all duration-200"
                           style={{ width: `${completedPct}%` }}
                         />
-                      )}
+                      ) : null}
                     </div>
                   </li>
                 );

@@ -71,6 +71,26 @@ export function getDeadlineToneClasses(
 }
 
 /**
+ * Kelas teks urgensi deadline tanpa kotak pada latar putih (#FFFFFF).
+ * Seluruh kombinasi memenuhi kontras WCAG 2.2 AAA (>= 7:1).
+ */
+export function getDeadlineTextToneClasses(
+  tone: "neutral" | "warn" | "danger" | "done"
+): string {
+  switch (tone) {
+    case "danger":
+      return "font-medium text-[#991B1B]";
+    case "warn":
+      return "font-medium text-[#92400E]";
+    case "done":
+      return "text-[#166534]";
+    case "neutral":
+    default:
+      return "text-ink-muted";
+  }
+}
+
+/**
  * Menghitung selisih hari antara deadlineAt (YYYY-MM-DD) dengan hari ini.
  */
 export function getDaysUntilDeadline(
@@ -157,7 +177,7 @@ export function formatDataModeLabel(dataMode: string | undefined): {
   isDummy: boolean;
 } {
   if (dataMode === "google_sheets") {
-    return { label: "Google Sheets Live", isDummy: false };
+    return { label: "Sheets Live", isDummy: false };
   }
-  return { label: "Mode Dummy (JSON/XLSX Lokal)", isDummy: true };
+  return { label: "Mode Dummy", isDummy: true };
 }

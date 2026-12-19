@@ -1,78 +1,76 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import {
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  RotateCcw,
-} from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 
 interface ChecklistItem {
   id: string;
   code: string;
   title: string;
   detail: string;
-  exampleHint: string;
+  example: string;
 }
 
 const BRIEF_REQUIREMENTS: readonly ChecklistItem[] = [
   {
     id: "sla",
     code: "01",
-    title: "Batas waktu pengajuan sesuai ketentuan SLA (H-X hari kerja)",
+    title: "Batas waktu pengajuan sesuai SLA (H-5 s.d. H-10)",
     detail:
       "Minimal H-5 hari kerja untuk Poster/Feed/Story tunggal, H-7 untuk Spanduk/Banner cetak, dan H-10 untuk Paket Publikasi Lengkap.",
-    exampleHint: "Contoh: Acara tgl 20 Des -> ajukan poster maksimal 13 Des.",
+    example: "Contoh: Acara 20 Des -> ajukan poster maksimal 13 Des.",
   },
   {
     id: "dimensions",
     code: "02",
-    title: "Ukuran dan rasio media sudah ditentukan secara spesifik",
+    title: "Ukuran dan rasio media sudah jelas",
     detail:
-      "Tentukan kanal publikasi dan dimensi akhir agar desainer tidak perlu menebak ulang layout (misalnya 4:5 untuk IG Feed atau A3 300 DPI untuk cetak).",
-    exampleHint: "Contoh: 1080x1350 px (4:5) + PDF A3 300 DPI CMYK.",
+      "Tentukan kanal publikasi dan dimensi akhir agar desainer tidak menebak ulang layout (mis. 1080×1350 px 4:5 atau cetak A3 300 DPI).",
+    example: "Contoh: 1080×1350 px (4:5) + PDF A3 300 DPI CMYK.",
   },
   {
     id: "copywriting",
     code: "03",
-    title: "Copywriting final sudah disetujui koordinator divisi",
+    title: "Teks copywriting sudah final tanpa placeholder",
     detail:
-      "Seluruh teks wajib sudah final: judul acara, subjudul, hari/tanggal, jam (WIB), lokasi atau tautan meeting, narasumber, dan call-to-action (CTA).",
-    exampleHint:
-      "Hindari menulis 'teks menyusul' atau 'TBA' pada informasi inti acara.",
+      "Sertakan judul acara, tanggal, jam (WIB), lokasi atau tautan, pembicara, dan CTA yang sudah disetujui divisi.",
+    example: "Hindari menulis 'TBA' atau 'teks menyusul via WA'.",
   },
   {
     id: "assets",
     code: "04",
-    title: "Logo & foto beresolusi tinggi dengan tautan Google Drive terbuka",
+    title: "Aset logo & foto di Google Drive terbuka",
     detail:
-      "Kumpulkan logo divisi/partner (PNG transparan atau SVG) dan foto narasumber di satu folder Drive dengan izin 'Siapa saja yang memiliki link dapat melihat'.",
-    exampleHint:
-      "Pastikan tautan tidak terkunci (Request Access) saat dibuka di mode incognito.",
+      "Kumpulkan logo (PNG transparan/SVG) dan foto resolusi tinggi dalam satu folder dengan izin 'Anyone with the link can view'.",
+    example: "Uji tautan di mode incognito agar tidak terkunci Request Access.",
   },
   {
     id: "contact",
     code: "05",
-    title: "Kontak PIC divisi (WhatsApp & email aktif) tersedia",
+    title: "Kontak WhatsApp & email PIC aktif tersedia",
     detail:
-      "Nomor WhatsApp dipakai Tim PR untuk klarifikasi cepat bila ada koreksi, sedangkan email aktif menerima notifikasi otomatis status ACC dan Selesai.",
-    exampleHint:
-      "Privasi terjaga: nomor WA dan email disensor di halaman Cek Status publik.",
+      "WhatsApp dipakai Tim PR untuk klarifikasi cepat, sedangkan email menerima notifikasi status ACC dan Selesai.",
+    example: "Privasi terjaga: kontak disembunyikan di halaman Cek Status publik.",
   },
 ] as const;
 
 export function BriefChecklist() {
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
 
   const totalCount = BRIEF_REQUIREMENTS.length;
   const completedCount = checkedIds.length;
   const progressPct = Math.round((completedCount / totalCount) * 100);
   const isAllReady = completedCount === totalCount;
 
-  function toggleItem(id: string) {
+  function toggleChecked(id: string) {
     setCheckedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  function toggleExpanded(id: string) {
+    setExpandedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   }
@@ -86,180 +84,148 @@ export function BriefChecklist() {
   }
 
   return (
-    <section
-      aria-labelledby="checklist-heading"
-      className="rounded-2xl border border-line-subtle bg-surface-1 p-5 sm:p-7"
-    >
-      <div className="flex flex-col gap-4 border-b border-line-subtle pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <p className="font-mono text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Pemeriksaan Pra-Pengajuan
-          </p>
+    <section aria-labelledby="checklist-heading">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
           <h2
             id="checklist-heading"
-            className="text-xl font-bold tracking-[-0.02em] text-ink sm:text-2xl"
+            className="text-sm font-semibold text-ink"
           >
-            Checklist 5 Syarat Wajib Brief
+            Checklist 5 Syarat Brief
           </h2>
-          <p className="max-w-[60ch] text-sm leading-relaxed text-ink-secondary">
-            Centang setiap syarat di bawah ini sebelum membuka formulir. Brief
-            yang lengkap pada percobaan pertama mempercepat proses ACC tim PR.
-          </p>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCheckAll}
-            disabled={isAllReady}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-line-strong bg-surface-1 px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Tandai Semua Siap
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            disabled={completedCount === 0}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-line-subtle bg-surface-2 px-3.5 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:border-line-strong hover:text-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Reset
-          </button>
-        </div>
-      </div>
-
-      {/* Live Readiness Progress Bar */}
-      <div className="mt-5 rounded-xl border border-line-subtle bg-surface-2 p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-ink">
-              Progres Kesiapan Brief
-            </span>
-            {isAllReady && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#22C55E]/40 bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#166534]">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Siap Diajukan
-              </span>
-            )}
-          </div>
-          <p className="font-mono text-sm font-semibold tabular-nums text-ink">
-            {completedCount}/{totalCount} syarat{" "}
-            <span className="text-ink-muted">({progressPct}%)</span>
-          </p>
-        </div>
-
-        <div
-          role="progressbar"
-          aria-label="Progres kesiapan brief desain"
-          aria-valuemin={0}
-          aria-valuemax={totalCount}
-          aria-valuenow={completedCount}
-          className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-line-subtle"
-        >
-          <div
-            className={`h-full rounded-full transition-[width,background-color] duration-200 ease-out ${
-              isAllReady ? "bg-[#15803D]" : "bg-accent"
+          <span
+            aria-live="polite"
+            className={`font-mono text-xs tabular-nums ${
+              isAllReady ? "font-medium text-[#166534]" : "text-ink-muted"
             }`}
-            style={{ width: `${progressPct}%` }}
-          />
+          >
+            {completedCount}/{totalCount} siap
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {!isAllReady && (
+            <button
+              type="button"
+              onClick={handleCheckAll}
+              className="inline-flex min-h-[36px] items-center text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
+            >
+              Tandai semua
+            </button>
+          )}
+          {completedCount > 0 && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex min-h-[36px] items-center text-xs font-medium text-ink-muted transition-colors hover:text-ink"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Checklist Items */}
-      <ul className="mt-5 divide-y divide-line-subtle" role="list">
+      {/* Subtle Progress Hairline */}
+      <div
+        role="progressbar"
+        aria-label="Progres kesiapan brief"
+        aria-valuemin={0}
+        aria-valuemax={totalCount}
+        aria-valuenow={completedCount}
+        className="mt-3 h-1 w-full overflow-hidden rounded-full bg-line-subtle"
+      >
+        <div
+          className={`h-full rounded-full transition-[width,background-color] duration-200 ease-out ${
+            isAllReady ? "bg-[#15803D]" : "bg-ink"
+          }`}
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
+      {/* 5 Minimal Checklist Rows */}
+      <ul
+        className="mt-5 divide-y divide-line-subtle border-y border-line-subtle"
+        role="list"
+      >
         {BRIEF_REQUIREMENTS.map((item) => {
           const isChecked = checkedIds.includes(item.id);
-          return (
-            <li key={item.id} className="py-3.5 first:pt-1 last:pb-1">
-              <label
-                htmlFor={`brief-check-${item.id}`}
-                className={`group flex min-h-[44px] cursor-pointer items-start gap-3.5 rounded-xl p-2.5 transition-colors duration-150 sm:p-3 ${
-                  isChecked
-                    ? "bg-accent-soft/60"
-                    : "hover:bg-surface-2/70"
-                }`}
-              >
-                <span className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
-                  <input
-                    id={`brief-check-${item.id}`}
-                    type="checkbox"
-                    checked={isChecked}
-                    onChange={() => toggleItem(item.id)}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors duration-150 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${
-                      isChecked
-                        ? "border-accent bg-accent text-white"
-                        : "border-line-strong bg-surface-1 text-transparent group-hover:border-accent"
-                    }`}
-                  >
-                    <Check className="h-3.5 w-3.5 stroke-[2.5]" />
-                  </span>
-                </span>
+          const isExpanded = expandedIds.includes(item.id);
+          const detailId = `brief-detail-${item.id}`;
 
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-mono text-xs font-semibold tabular-nums text-ink-muted">
-                      {item.code}
-                    </span>
+          return (
+            <li key={item.id} className="bg-white">
+              <div className="flex items-center justify-between gap-3 py-1.5">
+                <label
+                  htmlFor={`brief-check-${item.id}`}
+                  className="group flex min-h-[44px] flex-1 cursor-pointer items-center gap-3 py-1.5"
+                >
+                  <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+                    <input
+                      id={`brief-check-${item.id}`}
+                      type="checkbox"
+                      checked={isChecked}
+                      onChange={() => toggleChecked(item.id)}
+                      className="peer sr-only"
+                    />
                     <span
-                      className={`text-sm font-semibold leading-snug sm:text-[15px] ${
-                        isChecked ? "text-ink" : "text-ink"
+                      aria-hidden="true"
+                      className={`flex h-4 w-4 items-center justify-center rounded border transition-colors duration-150 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${
+                        isChecked
+                          ? "border-ink bg-ink text-white"
+                          : "border-line-strong bg-white text-transparent group-hover:border-ink"
                       }`}
                     >
-                      {item.title}
+                      <Check className="h-3 w-3 stroke-[2.5]" />
                     </span>
                   </span>
-                  <span className="block max-w-[68ch] text-sm leading-relaxed text-ink-secondary">
-                    {item.detail}
+
+                  <span className="font-mono text-xs tabular-nums text-ink-muted">
+                    {item.code}
                   </span>
-                  <span className="block font-mono text-xs text-ink-muted">
-                    {item.exampleHint}
+
+                  <span
+                    className={`min-w-0 text-sm leading-snug transition-colors ${
+                      isChecked
+                        ? "text-ink-muted line-through"
+                        : "font-medium text-ink"
+                    }`}
+                  >
+                    {item.title}
                   </span>
-                </span>
-              </label>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => toggleExpanded(item.id)}
+                  aria-expanded={isExpanded}
+                  aria-controls={detailId}
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-ink-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
+                >
+                  <span>Detail</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                      isExpanded ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              {isExpanded && (
+                <div
+                  id={detailId}
+                  className="pb-4 pl-8 pr-2 pt-0.5 text-xs leading-relaxed text-ink-secondary sm:pl-14"
+                >
+                  <p className="max-w-[64ch]">{item.detail}</p>
+                  <p className="mt-1.5 font-mono text-[11px] text-ink-muted">
+                    {item.example}
+                  </p>
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
-
-      {/* Contextual Footer Callout */}
-      <div
-        aria-live="polite"
-        className={`mt-5 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
-          isAllReady
-            ? "border-[#22C55E]/40 bg-[#DCFCE7]/50"
-            : "border-line-subtle bg-surface-2"
-        }`}
-      >
-        <p className="max-w-[58ch] text-sm leading-relaxed text-ink-secondary">
-          {isAllReady ? (
-            <span className="font-medium text-[#166534]">
-              Seluruh 5 syarat wajib brief telah tercentang. Anda siap mengisi
-              formulir permintaan desain untuk langsung masuk antrean ACC.
-            </span>
-          ) : (
-            <>
-              Masih ada{" "}
-              <strong className="font-mono tabular-nums text-ink">
-                {totalCount - completedCount}
-              </strong>{" "}
-              syarat yang belum dicentang. Anda tetap dapat melanjutkan ke
-              formulir kapan saja jika materi sudah siap.
-            </>
-          )}
-        </p>
-
-        <Link
-          href="/request"
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover active:scale-[0.99]"
-        >
-          Isi Form Request Sekarang
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
     </section>
   );
 }
